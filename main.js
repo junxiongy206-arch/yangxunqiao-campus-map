@@ -125,8 +125,35 @@ function addFlat(ring, y, color, meta, opacity = 1) {
   return mesh;
 }
 
+const roadMaterials = new Map();
+const roadJointGeos = new Map();
+
+function roadMaterial(color) {
+  let material = roadMaterials.get(color);
+  if (!material) {
+    material = new THREE.MeshStandardMaterial({ color, roughness: 1 });
+    roadMaterials.set(color, material);
+  }
+  return material;
+}
+
 function roadRibbon(path, width, color, y = 0.04) {
   if (!path || path.length < 2) return;
+  const material = roadMaterial(color);
+  const radius = Math.max(width * 0.5, 0.35);
+  let jointGeo = roadJointGeos.get(radius);
+  if (!jointGeo) {
+    jointGeo = new THREE.CircleGeometry(radius, 14);
+    roadJointGeos.set(radius, jointGeo);
+  }
+  const addJoint = (x, z) => {
+    const joint = new THREE.Mesh(jointGeo, material);
+    joint.rotation.x = -Math.PI / 2;
+    joint.position.set(x, y, z);
+    joint.receiveShadow = true;
+    scene.add(joint);
+  };
+  addJoint(path[0][0], path[0][1]);
   for (let i = 0; i < path.length - 1; i++) {
     const [x1, z1] = path[i];
     const [x2, z2] = path[i + 1];
@@ -134,14 +161,15 @@ function roadRibbon(path, width, color, y = 0.04) {
     const dz = z2 - z1;
     const len = Math.hypot(dx, dz);
     if (len < 0.2) continue;
-    const geo = new THREE.PlaneGeometry(width, len);
-    const mat = new THREE.MeshStandardMaterial({ color, roughness: 1 });
-    const mesh = new THREE.Mesh(geo, mat);
+    const extra = Math.min(radius * 0.92, len * 0.45);
+    const geo = new THREE.PlaneGeometry(width, len + extra * 2);
+    const mesh = new THREE.Mesh(geo, material);
     mesh.rotation.x = -Math.PI / 2;
     mesh.position.set((x1 + x2) / 2, y, (z1 + z2) / 2);
     mesh.rotation.z = -Math.atan2(dx, dz);
     mesh.receiveShadow = true;
     scene.add(mesh);
+    addJoint(x2, z2);
   }
 }
 
@@ -1278,7 +1306,7 @@ function offsetEdgeQuad(edge, d0, d1) {
 
 function addShallowVault(ring, baseH) {
   const wingFrame = planFrame(ring);
-  const heights = [0, 0.7, 1.7, 0.7, 0];
+  const heights = [0, 0.85, 2.15, 0.85, 0];
   const topMat = pvMaterial(3, 2);
   const underMat = mat(0xd7d9da, { roughness: 0.9, side: THREE.DoubleSide });
   const sA = wingFrame.minS - 0.8;
@@ -1332,35 +1360,69 @@ async function addShangde3(b) {
   scene.add(gltf.scene);
 
 
-  addFlat(offsetEdgeQuad(wingSouth, 2.5, 34), 0.035, 0xc6bc78, null);
-  for (let i = 0; i < 7; i++) {
-    const along = (i / 6 - 0.5) * wingSouth.len * 0.86;
+  // 南侧发黄草坪和刷白树干来自照片 03。棵数、间距没有逐棵测量。
+  addFlat(offsetEdgeQuad(wingSouth, 1.4, 26), 0.03, 0xc6bc78, null);
+  const crown = [0x3d6a39, 0xb56a32, 0xc45a28, 0x8a6230];
+  for (let i = 0; i < 10; i++) {
+    const along = (i / 9 - 0.5) * wingSouth.len * 0.9;
+    const out = 5.2 + (i % 3) * 2.1;
     addTree(
-      wingSouth.mx + wingSouth.dx * along + wingSouth.nx * (7 + (i % 3)),
-      wingSouth.mz + wingSouth.dz * along + wingSouth.nz * (7 + (i % 3)),
-      { whiteTrunk: true, h: 5.5 + (i % 3) * 1.3, color: i % 2 ? 0xb56a32 : 0x3d6a39 }
+      wingSouth.mx + wingSouth.dx * along + wingSouth.nx * out,
+      wingSouth.mz + wingSouth.dz * along + wingSouth.nz * out,
+      { whiteTrunk: true, h: 5.4 + (i % 4) * 0.7, color: crown[i % crown.length] }
     );
   }
-  for (let i = 0; i < 4; i++) {
-    const along = (i < 2 ? -1 : 1) * east.len * (0.62 + (i % 2) * 0.18);
-    const out = 11 + (i % 2) * 3;
+  const shrub = mat(0x4d6a38, { roughness: 1 });
+  for (let i = 0; i < 7; i++) {
+    const along = (i / 6 - 0.5) * wingSouth.len * 0.72;
+    const out = 2.4;
+    const bush = new THREE.Mesh(new THREE.SphereGeometry(0.7 + (i % 3) * 0.15, 7, 5), shrub);
+    bush.position.set(
+      wingSouth.mx + wingSouth.dx * along + wingSouth.nx * out,
+      0.55,
+      wingSouth.mz + wingSouth.dz * along + wingSouth.nz * out
+    );
+    bush.scale.y = 0.65;
+    scene.add(bush);
+  }
+  // 东侧园路来自照片 06：浅色弯路、刷白树干、少量三角支架。中线没有测绘。
+  for (let i = 0; i < 6; i++) {
+    const along = (i < 3 ? -1 : 1) * east.len * (0.28 + (i % 3) * 0.22);
+    const out = 8 + (i % 3) * 3.4;
     addTree(
       east.mx + east.dx * along + east.nx * out,
       east.mz + east.dz * along + east.nz * out,
-      { whiteTrunk: true, h: 7 + i, color: i === 1 ? 0xc45a28 : 0x2f6a34 }
+      { whiteTrunk: true, h: 6.2 + (i % 3), color: i % 2 ? 0xc45a28 : 0x3d6a39 }
     );
+    if (i % 2 === 0) {
+      addStakeTripod(
+        east.mx + east.dx * along + east.nx * (out + 0.7),
+        east.mz + east.dz * along + east.nz * (out + 0.7)
+      );
+    }
   }
   const path = [];
-  for (let i = 0; i <= 8; i++) {
-    const t = i / 8;
-    const along = (t - 0.15) * 46 - 8;
-    const out = 16 + Math.sin(t * Math.PI) * 9;
+  for (let i = 0; i <= 10; i++) {
+    const t = i / 10;
+    const along = (t - 0.5) * east.len * 1.15;
+    const out = 9 + Math.sin(t * Math.PI) * 7.5 + Math.sin(t * Math.PI * 2) * 1.6;
     path.push([
       east.mx + east.dx * along + east.nx * out,
       east.mz + east.dz * along + east.nz * out,
     ]);
   }
-  roadRibbon(path, 2.1, 0xcfc6b6, 0.055);
+  roadRibbon(path, 1.7, 0xe3d9c6, 0.06);
+}
+
+function addStakeTripod(x, z) {
+  const wood = mat(0xc2a36a, { roughness: 0.9 });
+  for (const yaw of [0.4, 2.2, 4.0]) {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 2.3, 5), wood);
+    pole.position.set(x + Math.cos(yaw) * 0.28, 1.05, z + Math.sin(yaw) * 0.28);
+    pole.rotation.z = Math.cos(yaw) * 0.28;
+    pole.rotation.x = Math.sin(yaw) * 0.28;
+    scene.add(pole);
+  }
 }
 
 function addShangdeNeighbor(b) {
@@ -1374,11 +1436,18 @@ function addShangdeNeighbor(b) {
   extrudeBetween(ring, brickH, topH, mat(0xd5d7d3, { roughness: 0.84 }), b);
   const upper = moveEdge(ring, south, -0.9);
   extrudeBetween(upper, topH, roofH, mat(0xdcdedb, { roughness: 0.84 }), b);
+  const pier = mat(0xe4e6e2, { roughness: 0.82 });
   for (const e of longEdges) {
     addPunchedRow(e, 1.65, 1.45, 4.4);
     const floors = Math.max(2, (b.levels || 5) - 2);
     for (let f = 0; f < floors; f++) {
       addPunchedRow(e, brickH + 1.5 + f * ((topH - brickH - 1.4) / floors), 1.65, 3.35);
+    }
+    // 壁柱间距按尚德园 3 南立面的窗节奏类推，不是这四栋各自量出来的。
+    const n = Math.max(4, Math.round(e.len / 6.6));
+    for (let i = 0; i <= n; i++) {
+      const along = (i / n - 0.5) * e.len * 0.94;
+      placeBox(e, along, 0.2, (brickH + roofH) * 0.48, 0.26, (roofH - brickH) * 0.86, 0.18, pier);
     }
   }
   const upperSouth = ringEdges(upper).slice().sort((a, c) => c.nz - a.nz)[0];
@@ -1480,16 +1549,15 @@ function addMembraneArch(b) {
 function addDormMassing(b) {
   const color = 0xc8b7a0;
   const mesh = addExtruded(b.footprint, b.height, color, b);
-  const bounds = ringBounds(b.footprint);
   const floors = b.levels || 6;
   const fh = b.height / floors;
+  const ledgeMat = mat(0xd9d3c8, { roughness: 0.9 });
+  // 航拍能看出长向外廊挑板。哪一侧是主廊没有逐栋核对，两条长边都做了窄挑板，短边不加。
+  const longEdges = ringEdges(b.footprint).slice().sort((a, c) => c.len - a.len).filter((e) => e.len > 16).slice(0, 2);
   for (let f = 1; f < floors; f++) {
-    const ledge = new THREE.Mesh(
-      new THREE.BoxGeometry(bounds.w + 0.8, 0.18, bounds.d + 0.8),
-      mat(0xd9d3c8)
-    );
-    ledge.position.set(bounds.cx, f * fh, bounds.cz);
-    scene.add(ledge);
+    for (const e of longEdges) {
+      placeBox(e, 0, 0.62, f * fh, e.len * 0.97, 0.14, 1.05, ledgeMat);
+    }
   }
   addPunchedFacade(b.footprint, b.height, floors, { spacing: 3.4, ww: 0.7, wh: 1.05, color: 0x5a7388 });
   addFlatPv(b.footprint, b.height, b.roof);
