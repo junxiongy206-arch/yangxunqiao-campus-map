@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>浙江树人学院 · 绍兴杨汛桥校区三维底图（非官方）</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --panel: rgba(12, 18, 24, 0.92);
+      --text: #e8eef4;
+      --muted: #9aa8b5;
+      --accent: #3db8a8;
+      --warn: #e6b35a;
+      --border: rgba(255,255,255,0.12);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif; }
+    #app { position: relative; width: 100%; height: 100%; overflow: hidden; }
+    canvas { display: block; width: 100%; height: 100%; }
+    #hud {
+      position: absolute; inset: 0; pointer-events: none;
+      display: grid; grid-template-rows: auto 1fr auto;
+    }
+    .banner {
+      pointer-events: auto;
+      margin: 12px; padding: 10px 14px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+      max-width: min(720px, calc(100% - 24px));
+      backdrop-filter: blur(8px);
+    }
+    .banner strong { color: var(--warn); }
+    .banner h1 { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
+    .banner p { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+    #panel {
+      pointer-events: auto;
+      justify-self: end; align-self: start;
+      margin: 12px; width: min(340px, calc(100% - 24px));
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px; display: none;
+      backdrop-filter: blur(8px);
+    }
+    #panel.visible { display: block; }
+    #panel h2 { margin: 0 0 6px; font-size: 18px; }
+    #panel .meta { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+    #panel .badge {
+      display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px;
+      border: 1px solid var(--border); margin: 0 6px 8px 0; color: var(--warn);
+    }
+    #panel .badge.ok { color: var(--accent); }
+    #panel p { margin: 0 0 8px; font-size: 13px; line-height: 1.55; color: var(--text); }
+    #panel a { color: var(--accent); font-size: 12px; word-break: break-all; }
+    #panel .close {
+      float: right; border: 0; background: transparent; color: var(--muted);
+      font-size: 18px; cursor: pointer;
+    }
+    #help {
+      pointer-events: auto;
+      margin: 12px; justify-self: start; align-self: end;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; font-size: 12px; color: var(--muted); line-height: 1.6;
+      max-width: min(420px, calc(100% - 24px));
+    }
+    #help kbd {
+      display: inline-block; min-width: 1.4em; padding: 1px 5px; border-radius: 4px;
+      border: 1px solid var(--border); background: rgba(255,255,255,0.06); color: var(--text);
+      font-family: ui-monospace, monospace; font-size: 11px; text-align: center;
+    }
+    #overlay {
+      position: absolute; inset: 0; display: grid; place-items: center;
+      background: rgba(8,12,16,0.72); pointer-events: auto; cursor: pointer;
+    }
+    #overlay.hidden { display: none; }
+    #overlay .card {
+      text-align: center; padding: 28px 32px; border-radius: 14px;
+      background: var(--panel); border: 1px solid var(--border); max-width: 420px;
+    }
+    #overlay h2 { margin: 0 0 8px; font-size: 20px; }
+    #overlay p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+    #status {
+      position: absolute; left: 12px; bottom: 12px; font-size: 11px; color: var(--muted);
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div id="hud">
+      <div class="banner">
+        <h1>浙江树人学院 · 绍兴杨汛桥校区三维底图</h1>
+        <p><strong>非官方导览</strong> · 体量与部分高度为估测或航拍清点；黄昏航拍仅作形体对照，提亮色彩不可靠 · 地址：绍兴市柯桥区杨汛桥街道江夏路2016号 · <strong>不是</strong>杭州拱宸桥校区</p>
+      </div>
+      <aside id="panel" aria-live="polite">
+        <button class="close" id="closePanel" title="关闭">×</button>
+        <h2 id="pTitle">—</h2>
+        <div class="meta" id="pMeta"></div>
+        <div id="pBadges"></div>
+        <p id="pDesc"></p>
+        <div id="pSources"></div>
+      </aside>
+      <div id="help">
+        点击画面锁定鼠标后漫游：<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 行走 ·
+        <kbd>空格</kbd> 升高 · <kbd>Shift</kbd> 降低 · 鼠标转向 · 左键点选建筑 · <kbd>Esc</kbd> 退出锁定
+      </div>
+    </div>
+    <div id="overlay">
+      <div class="card">
+        <h2>进入杨汛桥校区底图</h2>
+        <p>点击任意处开始漫游。建筑可点选查看来源与估测标记。数据以 OpenStreetMap 轮廓为准，楼名能核对才写，否则标「未具名 / 未核对」。</p>
+      </div>
+    </div>
+    <div id="status">加载中…</div>
+  </div>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

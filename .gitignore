@@ -1,0 +1,7 @@
+# 地面实拍、航拍原片、带行人的参考图不入库
+aerial-source/
+for-agent/
+*.mp4
+*.mov
+*.webm
+*.blend1
