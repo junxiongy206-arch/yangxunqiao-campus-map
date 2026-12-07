@@ -959,6 +959,7 @@ function addLibraryMassing(b) {
   }
 
   const glassH = H - 6.0;
+  // 航拍里是偏蓝绿的反射玻璃，竖肋比较疏，还有几道横档。不是密的黑栅。
   const glass = placeBox(
     facade,
     0,
@@ -967,17 +968,19 @@ function addLibraryMassing(b) {
     len * 0.9,
     glassH,
     0.22,
-    glassMaterial(0x163044)
+    glassMaterial(0x4f8ea0)
   );
   glass.userData = b;
   pickables.push(glass);
-  placeBox(facade, 0, 0.58, podiumTop + glassH * 0.48, len * 0.9, 0.16, 0.36, mat(0xdfe2e4, { metalness: 0.25 }));
-  const finN = Math.max(22, Math.round(len / 1.85));
+  const finN = Math.max(8, Math.round(len / 4.6));
   const finSpan = len * 0.88;
-  const finMat = mat(0xb7c0c6, { metalness: 0.62, roughness: 0.28 });
+  const finMat = mat(0xf3f1ec, { metalness: 0.18, roughness: 0.42 });
   for (let i = 0; i < finN; i++) {
     const u = ((i + 0.5) / finN - 0.5) * finSpan;
-    placeBox(facade, u, 0.62, podiumTop + 0.35 + glassH / 2, 0.06, glassH * 0.96, 0.16, finMat);
+    placeBox(facade, u, 0.62, podiumTop + 0.35 + glassH / 2, 0.14, glassH * 0.96, 0.2, finMat);
+  }
+  for (const t of [0.22, 0.5, 0.78]) {
+    placeBox(facade, 0, 0.6, podiumTop + 0.35 + glassH * t, len * 0.9, 0.12, 0.22, finMat);
   }
   placeBox(facade, 0, 0.7, podiumTop + 0.22, len * 0.92, 0.28, 0.7, mat(0xf2efe8, { roughness: 0.75 }));
   placeBox(facade, 0, 1.35, H + 0.22, len + 2.2, 0.7, 3.4, mat(0xeeeae3, { roughness: 0.8 }));
@@ -1083,6 +1086,10 @@ function addLibraryMassing(b) {
   addTree(at(len * 0.58, 8, 0).x, at(len * 0.58, 8, 0).z, { h: 7.2 });
   addTree(at(-len * 0.48, 16, 0).x, at(-len * 0.48, 16, 0).z, { h: 6.4 });
   addTree(at(len * 0.5, 15, 0).x, at(len * 0.5, 15, 0).z, { h: 6.8 });
+  for (let i = 0; i < 5; i++) {
+    const u = (i / 4 - 0.5) * len * 0.7;
+    addTree(at(u, 22, 0).x, at(u, 22, 0).z, { h: 5.5 + (i % 3) * 0.8, color: 0x2f6a34 });
+  }
   return glass;
 }
 
@@ -1098,34 +1105,42 @@ function addGymHall(b) {
     nz: edge0.nz,
     len: edge0.len,
   };
-  const body = addExtruded(b.footprint, H, 0xd5d8dc, b);
+  const body = addExtruded(b.footprint, H, 0xc5c6c2, b);
   const len = facade.len;
   const c = ringBounds(b.footprint);
   const dv = (c.cx - facade.mx) * facade.nx + (c.cz - facade.mz) * facade.nz;
 
-  const stairW = Math.min(len * 0.22, 14);
-  const steps = 16;
-  const run = 0.62;
-  const treadMat = mat(0xe8e4da, { roughness: 0.86 });
+  const stairW = Math.min(len * 0.28, 16);
+  const steps = 20;
+  const run = 0.55;
+  const treadMat = mat(0xe4e0d6, { roughness: 0.86 });
   const riserMat = mat(0xb7b2a6, { roughness: 0.9 });
   for (let s = 0; s < steps; s++) {
-    const out = 0.85 + s * run;
-    const y = 0.14 + s * 0.18;
-    placeBox(facade, 0, out, y, stairW, 0.16, run * 0.92, s % 2 ? riserMat : treadMat);
+    const out = 1.1 + s * run;
+    const y = 0.12 + s * 0.16;
+    placeBox(facade, 0, out, y, stairW, 0.14, run * 0.92, s % 2 ? riserMat : treadMat);
   }
+  // 台阶两侧是灌木床，不是实心墙。红褐和黄绿来自体育馆正面航拍，株数没有数。
   for (const side of [-1, 1]) {
-    const u = side * (stairW * 0.5 + 2.4);
-    placeBox(facade, u, 6.4, 0.85, 3.6, 1.35, 14.5, mat(0x6e2438, { roughness: 0.92 }));
-    placeBox(facade, u + side * 3.4, 7.2, 0.42, 5.2, 0.55, 16, mat(0x3d6e3a, { roughness: 1 }));
+    const u = side * (stairW * 0.5 + 3.1);
+    placeBox(facade, u, 7.2, 0.28, 4.2, 0.35, 16.5, mat(0xc8c4ba, { roughness: 0.9 }));
+    placeBox(facade, u, 7.2, 0.72, 3.8, 0.55, 15.2, mat(0x7a3e42, { roughness: 1 }));
+    placeBox(facade, u, 7.6, 1.05, 3.2, 0.28, 8.4, mat(0xc6b15a, { roughness: 1 }));
+    placeBox(facade, u + side * 3.6, 8.4, 0.38, 2.4, 0.45, 14, mat(0x3d6e3a, { roughness: 1 }));
   }
   placeBox(facade, 0, 0.2, H * 0.5, len * 0.96, 0.55, 0.7, mat(0xe7e9eb, { roughness: 0.86 }));
 
-  const bandY = H * 0.7;
-  placeBox(facade, 0, 0.28, bandY, len * 0.78, H * 0.22, 0.18, glassMaterial(0x243e56));
-  const mullN = 18;
+  const bandH = H * 0.34;
+  const bandY = H * 0.68;
+  placeBox(facade, 0, 0.28, bandY, len * 0.82, bandH, 0.16, glassMaterial(0x3e7590));
+  const mullN = Math.max(10, Math.round(len / 4.8));
+  const mullMat = mat(0xe7e4dc, { metalness: 0.12, roughness: 0.45 });
   for (let i = 0; i < mullN; i++) {
-    const u = ((i + 0.5) / mullN - 0.5) * len * 0.76;
-    placeBox(facade, u, 0.4, bandY, 0.08, H * 0.2, 0.22, mat(0xd7dbde, { metalness: 0.25 }));
+    const u = ((i + 0.5) / mullN - 0.5) * len * 0.8;
+    placeBox(facade, u, 0.4, bandY, 0.1, bandH * 0.96, 0.2, mullMat);
+  }
+  for (const t of [0.28, 0.62]) {
+    placeBox(facade, 0, 0.38, bandY + (t - 0.5) * bandH, len * 0.82, 0.1, 0.18, mullMat);
   }
   const lowY = H * 0.28;
   const lowGlass = glassMaterial(0x314e68);
@@ -1150,7 +1165,7 @@ function addGymHall(b) {
 
   placeBox(facade, -len * 0.18, dv * 0.32, H + 0.22, len * 0.3, 0.12, Math.abs(dv) * 0.42, pvMaterial(3, 2));
   placeBox(facade, len * 0.18, dv * 0.32, H + 0.22, len * 0.3, 0.12, Math.abs(dv) * 0.42, pvMaterial(3, 2));
-  placeBox(facade, 0, dv * 0.78, H + 0.1, len * 0.86, 0.08, Math.abs(dv) * 0.48, mat(0xe7e9eb, { roughness: 0.92 }));
+  placeBox(facade, 0, dv * 0.78, H + 0.1, len * 0.86, 0.08, Math.abs(dv) * 0.48, mat(0xb0ada6, { roughness: 0.94 }));
   placeBox(facade, 0, 0.15, H + 0.35, len, 0.45, 0.5, mat(0xd5d8da));
 
   addTree(facade.mx + facade.dx * (-len * 0.62) + facade.nx * 10, facade.mz + facade.dz * (-len * 0.62) + facade.nz * 10, { h: 8 });
@@ -1212,7 +1227,7 @@ function addLakeTower(b) {
   const rightW = bounds.w * 0.64;
   const right = new THREE.Mesh(
     new THREE.BoxGeometry(rightW, solidH, bounds.d * 0.96),
-    mat(0x5c6672, { roughness: 0.62, metalness: 0.08 })
+    mat(0xb7bec6, { roughness: 0.72, metalness: 0.04 })
   );
   right.position.set(bounds.cx + bounds.w * 0.16, podiumH + solidH / 2, bounds.cz);
   right.userData = b;
@@ -1221,8 +1236,8 @@ function addLakeTower(b) {
   pickables.push(right);
 
   const floorH = solidH / rows;
-  const rightGlass = mat(0x1c2834, { metalness: 0.4, roughness: 0.22 });
-  const spandrel = mat(0x3a4450, { roughness: 0.62 });
+  const rightGlass = mat(0x4d6270, { metalness: 0.28, roughness: 0.28 });
+  const spandrel = mat(0xd5d8dc, { roughness: 0.7 });
   for (let f = 0; f < rows; f++) {
     const y = podiumH + (f + 0.42) * floorH;
     const win = new THREE.Mesh(new THREE.BoxGeometry(rightW * 0.9, floorH * 0.55, 0.12), rightGlass);
@@ -1237,7 +1252,7 @@ function addLakeTower(b) {
     const u = (i + 0.5) / ribs - 0.5;
     const rib = new THREE.Mesh(
       new THREE.BoxGeometry(0.42, solidH * 0.98, 0.7),
-      mat(0x8b949e, { roughness: 0.4, metalness: 0.32 })
+      mat(0xe6e4de, { roughness: 0.55, metalness: 0.08 })
     );
     rib.position.set(
       bounds.cx + bounds.w * 0.16 + u * rightW * 0.88,
@@ -1254,7 +1269,7 @@ function addLakeTower(b) {
 
   const postH = crown + 0.3;
   const postMatL = mat(0xe6e4de, { roughness: 0.75 });
-  const postMatR = mat(0x3a4450, { roughness: 0.55, metalness: 0.12 });
+  const postMatR = mat(0xc5ccd2, { roughness: 0.6, metalness: 0.06 });
   for (let i = 0; i < 8; i++) {
     const u = i / 7 - 0.5;
     const postMat = u < -0.12 ? postMatL : postMatR;
@@ -1926,6 +1941,12 @@ function addTrackField(L) {
     );
     lamp.position.set(px, 18.2, pz);
     scene.add(lamp);
+  }
+
+  // 白天航拍里跑道外侧有一圈树。间距和棵数是估的，不是逐棵清点。
+  const belt = stadiumPolyline(cx, cz, length + 18, width + 18, yawDeg, 16);
+  for (let i = 0; i < belt.length; i += 2) {
+    addTree(belt[i][0], belt[i][1], { h: 6.2 + (i % 4) * 0.55, color: i % 5 === 0 ? 0x3d6a39 : 0x2c6430 });
   }
 
   // Segmented bleachers on the west straight. White peaked canopy only over the center.
