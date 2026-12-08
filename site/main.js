@@ -591,6 +591,7 @@ function addPunchedFacade(ring, height, floors, opts = {}) {
   const fh = height / Math.max(1, floors);
   for (const e of ringEdges(ring)) {
     if (opts.skipSouth && e.nz > skipNz) continue;
+    if (opts.skipEdge && opts.skipEdge(e)) continue;
     if (e.len < 8) continue;
     const cols = Math.max(2, Math.floor(e.len / (opts.spacing || 4.6)));
     for (let f = 0; f < floors; f++) {
@@ -1061,13 +1062,28 @@ function addLibraryMassing(b) {
   pickables.push(glass);
   const jamb = mat(0xf6f3ec, { roughness: 0.62 });
   const gMid = podiumTop + 0.35 + glassH / 2;
-  placeBox(facade, -len * 0.455, 0.78, gMid, 0.7, glassH + 0.4, 0.85, jamb);
+  const finMat = mat(0xf3f1ec, { metalness: 0.18, roughness: 0.42 });
   placeBox(facade, len * 0.455, 0.78, gMid, 0.7, glassH + 0.4, 0.85, jamb);
+  // frame-09：从南边看，幕墙西端转过角，角上是一块突出的实墙，不是侧面点窗。
+  const cornerWhite = mat(0xf7f4ee, { roughness: 0.7 });
+  const cornerU = -len * 0.4;
+  const cornerW = Math.min(14, len * 0.16);
+  placeBox(facade, cornerU, 1.15, gMid, cornerW, glassH * 0.94, 3.6, cornerWhite);
+  const west = ringEdges(ring).filter((e) => e.nx < -0.55).sort((a, c) => c.len - a.len)[0];
+  if (west) {
+    const returnGlass = mat(0x8eb6c8, { metalness: 0.28, roughness: 0.08, transparent: true, opacity: 0.78 });
+    placeBox(west, -west.len * 0.3, 0.28, gMid, west.len * 0.28, glassH * 0.9, 0.16, returnGlass);
+    const returnN = 4;
+    for (let i = 0; i < returnN; i++) {
+      const u = -west.len * 0.3 + ((i + 0.5) / returnN - 0.5) * west.len * 0.26;
+      placeBox(west, u, 0.4, gMid, 0.12, glassH * 0.86, 0.16, finMat);
+    }
+  }
   const finN = Math.max(8, Math.round(len / 4.6));
   const finSpan = len * 0.88;
-  const finMat = mat(0xf3f1ec, { metalness: 0.18, roughness: 0.42 });
   for (let i = 0; i < finN; i++) {
     const u = ((i + 0.5) / finN - 0.5) * finSpan;
+    if (Math.abs(u - cornerU) < cornerW * 0.55) continue;
     placeBox(facade, u, 0.62, podiumTop + 0.35 + glassH / 2, 0.14, glassH * 0.96, 0.2, finMat);
   }
   for (const t of [0.22, 0.5, 0.78]) {
@@ -1196,6 +1212,7 @@ function addLibraryMassing(b) {
 
   addPunchedFacade(ring, H, 4, {
     skipSouth: true,
+    skipEdge: (e) => e.nx < -0.55,
     y0: 5.2,
     fh: 3.5,
     spacing: 7.5,
