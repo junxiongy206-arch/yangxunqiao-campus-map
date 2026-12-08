@@ -1377,20 +1377,51 @@ function addLakeTower(b) {
   const rows = Math.max(8, floors - 1);
   const cols = 4;
   const frontZ = shaftZ + shaftD / 2 + 0.06;
-  for (let f = 0; f < rows; f++) {
+  const floorH = solidH / rows;
+  // frame-10：浅色一侧是凹进的窗格，上段窗洞里有室外机，不是贴在墙面上的小窗。
+  const recess = 0.48;
+  const jambMat = mat(0xd2d0c8, { roughness: 0.78 });
+  const bayW = leftW * 0.2;
+  const winH = floorH * 0.58;
+  const acMat = mat(0xe8eaec, { roughness: 0.5 });
+  for (let f = 1; f < rows; f++) {
+    const y = podiumH + (f + 0.5) * floorH;
     for (let i = 0; i < cols; i++) {
+      const x = bounds.cx - bounds.w * 0.32 + (i - (cols - 1) / 2) * leftW * 0.22;
       const win = new THREE.Mesh(
-        new THREE.BoxGeometry(leftW * 0.16, solidH / rows * 0.55, 0.16),
+        new THREE.BoxGeometry(bayW * 0.78, winH, 0.08),
         glassMaterial(0x6a849c)
       );
-      win.position.set(
-        bounds.cx - bounds.w * 0.32 + (i - (cols - 1) / 2) * leftW * 0.22,
-        podiumH + (f + 0.5) * (solidH / rows),
-        frontZ
-      );
+      win.position.set(x, y, frontZ - 0.04);
       scene.add(win);
+      for (const s of [-1, 1]) {
+        const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.07, winH, recess), jambMat);
+        cheek.position.set(x + s * bayW * 0.42, y, frontZ + recess * 0.32);
+        scene.add(cheek);
+      }
+      const head = new THREE.Mesh(new THREE.BoxGeometry(bayW * 0.92, 0.07, recess), jambMat);
+      head.position.set(x, y + winH / 2, frontZ + recess * 0.32);
+      scene.add(head);
+      const sill = head.clone();
+      sill.position.y = y - winH / 2;
+      scene.add(sill);
+      if (f > rows * 0.4 && (i + f) % 3 === 0) {
+        const unit = new THREE.Mesh(new THREE.BoxGeometry(bayW * 0.4, 0.34, 0.26), acMat);
+        unit.position.set(x, y - winH * 0.16, frontZ + 0.1);
+        scene.add(unit);
+      }
     }
   }
+  // frame-11：浅色塔身落到裙房屋面处是一樘玻璃门，不是又一排小窗。
+  const lobby = new THREE.Mesh(
+    new THREE.BoxGeometry(leftW * 0.7, floorH * 0.82, 0.08),
+    glassMaterial(0x8eb4c4)
+  );
+  lobby.position.set(bounds.cx - bounds.w * 0.32, podiumH + floorH * 0.46, frontZ + 0.02);
+  scene.add(lobby);
+  const lobbyHead = new THREE.Mesh(new THREE.BoxGeometry(leftW * 0.74, 0.12, 0.36), jambMat);
+  lobbyHead.position.set(bounds.cx - bounds.w * 0.32, podiumH + floorH * 0.9, frontZ + 0.12);
+  scene.add(lobbyHead);
 
   const rightW = bounds.w * 0.64;
   const right = new THREE.Mesh(
@@ -1403,7 +1434,6 @@ function addLakeTower(b) {
   scene.add(right);
   pickables.push(right);
 
-  const floorH = solidH / rows;
   const rightGlass = mat(0x4d6270, { metalness: 0.28, roughness: 0.28 });
   const spandrel = mat(0xd5d8dc, { roughness: 0.7 });
   for (let f = 0; f < rows; f++) {
