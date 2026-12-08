@@ -139,6 +139,13 @@ function roadMaterial(color) {
 
 function roadRibbon(path, width, color, y = 0.04) {
   if (!path || path.length < 2) return;
+  if (color === 0x5c5f66) {
+    layRoad(path, width + 1.25, 0xc9c3b6, y - 0.012);
+  }
+  layRoad(path, width, color, y);
+}
+
+function layRoad(path, width, color, y) {
   const material = roadMaterial(color);
   const radius = Math.max(width * 0.5, 0.35);
   let jointGeo = roadJointGeos.get(radius);
@@ -553,8 +560,8 @@ function buildArchGeometry(side) {
     const t = i / N;
     const ang = t * Math.PI * 0.5;
     // Quarter-ellipse wall: wide base, tip stays apart so the gate reads as two stone walls.
-    const radial = 7.6 + 9.0 * Math.cos(ang);
-    const y = 0.3 + 12.6 * Math.sin(ang);
+    const radial = 8.4 + 8.2 * Math.cos(ang);
+    const y = 0.35 + 10.2 * Math.sin(ang);
     const z = -0.2 * t;
     pts.push(new THREE.Vector3(side * radial, y, z));
   }
@@ -571,8 +578,8 @@ function buildArchGeometry(side) {
     nrm.normalize();
     const bin = new THREE.Vector3().crossVectors(tan, nrm).normalize();
     // Rectangular section: a curved stone wall, not a round tube.
-    const ht = 1.35 * (1 - t * 0.08);
-    const hd = 2.55 * (1 - t * 0.06);
+    const ht = 1.9 * (1 - t * 0.04);
+    const hd = 3.35 * (1 - t * 0.03);
     const profile = [[ht, hd], [ht, -hd], [-ht, -hd], [-ht, hd]];
     for (let k = 0; k < C; k++) {
       const [ox, oy] = profile[k];
@@ -655,7 +662,7 @@ function addFoldedRoof(ring, baseH, roof) {
   const pitch = ((Math.max(roof?.pitchDeg || 18, 20)) * Math.PI) / 180;
   const rise = Math.tan(pitch) * (bay / 2);
   const topMat = pvMaterial(2, 2);
-  const underMat = mat(0xd0d4d6, { roughness: 0.9, side: THREE.DoubleSide });
+  const underMat = mat(0x9aa3a8, { roughness: 0.92, side: THREE.DoubleSide });
   const s0 = frame.minS - 0.85;
   const s1 = frame.maxS + 0.85;
   for (let i = 0; i < bays; i++) {
@@ -738,9 +745,9 @@ function addPitchLines(cx, cz, cos, sin, halfL, halfW) {
 }
 
 function addStandCanopy(cx, cz, cos, sin, yaw, lx, lz, segLen) {
-  const rise = 3.4;
-  const half = 5.0;
-  const y0 = 5.15;
+  const rise = 3.2;
+  const half = 6.2;
+  const y0 = 6.55;
   const y1 = y0 + rise;
   const z0 = -segLen / 2 - 0.6;
   const z1 = segLen / 2 + 0.6;
@@ -968,10 +975,14 @@ function addLibraryMassing(b) {
     len * 0.9,
     glassH,
     0.22,
-    glassMaterial(0x4f8ea0)
+    mat(0xa9d0d8, { metalness: 0.06, roughness: 0.2, transparent: true, opacity: 0.78 })
   );
   glass.userData = b;
   pickables.push(glass);
+  const jamb = mat(0xf6f3ec, { roughness: 0.62 });
+  const gMid = podiumTop + 0.35 + glassH / 2;
+  placeBox(facade, -len * 0.455, 0.78, gMid, 0.7, glassH + 0.4, 0.85, jamb);
+  placeBox(facade, len * 0.455, 0.78, gMid, 0.7, glassH + 0.4, 0.85, jamb);
   const finN = Math.max(8, Math.round(len / 4.6));
   const finSpan = len * 0.88;
   const finMat = mat(0xf3f1ec, { metalness: 0.18, roughness: 0.42 });
@@ -991,9 +1002,9 @@ function addLibraryMassing(b) {
 
   const pvGeo = new THREE.ShapeGeometry(shapeFromRing(scaleRing(ring, 0.84)));
   pvGeo.rotateX(-Math.PI / 2);
-  const pv = new THREE.Mesh(pvGeo, pvMaterial(12, 8));
-  pv.position.y = H + 0.42;
-  scene.add(pv);
+  const deck = new THREE.Mesh(pvGeo, mat(0xd9d6ce, { roughness: 0.9 }));
+  deck.position.y = H + 0.36;
+  scene.add(deck);
   const c = ringBounds(ring);
   const du = (c.cx - facade.mx) * facade.dx + (c.cz - facade.mz) * facade.dz;
   const dv = (c.cx - facade.mx) * facade.nx + (c.cz - facade.mz) * facade.nz;
@@ -1005,18 +1016,35 @@ function addLibraryMassing(b) {
     len * 0.2,
     1.15,
     Math.max(8, Math.abs(dv) * 0.72),
-    mat(0xe7eef3, { metalness: 0.15, roughness: 0.28, transparent: true, opacity: 0.88 })
+    mat(0xe7eef3, { metalness: 0.08, roughness: 0.22, transparent: true, opacity: 0.82 })
   );
+  placeBox(facade, du, dv, H + 1.85, len * 0.22, 0.18, Math.max(8, Math.abs(dv) * 0.76), mat(0xf3f1ea, { roughness: 0.7 }));
+  const pvCols = 9;
+  const pvRows = 3;
+  for (let r = 0; r < pvRows; r++) {
+    for (let c = 0; c < pvCols; c++) {
+      const u = ((c + 0.5) / pvCols - 0.5) * len * 0.72;
+      const v = dv * 0.42 + (r - (pvRows - 1) / 2) * Math.max(3.2, Math.abs(dv) * 0.22);
+      if (Math.abs(u - du) < len * 0.12 && Math.abs(v - dv) < 4) continue;
+      placeBox(
+        facade, u, v, H + 0.52,
+        (len * 0.72) / pvCols * 0.82,
+        0.08,
+        Math.max(2.4, Math.abs(dv) * 0.16),
+        pvMaterial(1, 1)
+      );
+    }
+  }
 
-  const steps = 18;
-  const stairW = len * 0.27;
-  const gap = len * 0.2;
+  const steps = 10;
+  const stairW = len * 0.24;
+  const gap = len * 0.18;
   for (let s = 0; s < steps; s++) {
-    const v = 3.6 + (steps - 1 - s) * 0.52;
-    const y = 0.18 + s * 0.2;
+    const v = 4.2 + (steps - 1 - s) * 1.05;
+    const y = 0.22 + s * 0.34;
     for (const side of [-1, 1]) {
       const u = side * (gap / 2 + stairW / 2);
-      const step = new THREE.Mesh(new THREE.BoxGeometry(stairW, 0.18, 0.62), mat(0xc9cfcc, { roughness: 0.9 }));
+      const step = new THREE.Mesh(new THREE.BoxGeometry(stairW, 0.28, 1.12), mat(0xe6e2d8, { roughness: 0.88 }));
       step.position.copy(at(u, v, y));
       step.quaternion.copy(edgeQuat(facade));
       step.castShadow = true;
@@ -1166,7 +1194,15 @@ function addGymHall(b) {
   placeBox(facade, -len * 0.18, dv * 0.32, H + 0.22, len * 0.3, 0.12, Math.abs(dv) * 0.42, pvMaterial(3, 2));
   placeBox(facade, len * 0.18, dv * 0.32, H + 0.22, len * 0.3, 0.12, Math.abs(dv) * 0.42, pvMaterial(3, 2));
   placeBox(facade, 0, dv * 0.78, H + 0.1, len * 0.86, 0.08, Math.abs(dv) * 0.48, mat(0xb0ada6, { roughness: 0.94 }));
-  placeBox(facade, 0, 0.15, H + 0.35, len, 0.45, 0.5, mat(0xd5d8da));
+  placeBox(facade, 0, 1.15, H + 0.28, len + 1.2, 0.55, 2.4, mat(0xd5d8da));
+  for (const e of ringEdges(b.footprint)) {
+    if (e.nz > 0.72) continue;
+    const nPier = Math.max(3, Math.round(e.len / 8));
+    for (let i = 0; i < nPier; i++) {
+      const u = ((i + 0.5) / nPier - 0.5) * e.len * 0.86;
+      placeBox(e, u, 0.28, H * 0.52, 0.42, H * 0.9, 0.38, mat(0xd8dad6, { roughness: 0.8 }));
+    }
+  }
 
   addTree(facade.mx + facade.dx * (-len * 0.62) + facade.nx * 10, facade.mz + facade.dz * (-len * 0.62) + facade.nz * 10, { h: 8 });
   addTree(facade.mx + facade.dx * (len * 0.62) + facade.nx * 11, facade.mz + facade.dz * (len * 0.62) + facade.nz * 11, { h: 7 });
@@ -1241,17 +1277,17 @@ function addLakeTower(b) {
   for (let f = 0; f < rows; f++) {
     const y = podiumH + (f + 0.42) * floorH;
     const win = new THREE.Mesh(new THREE.BoxGeometry(rightW * 0.9, floorH * 0.55, 0.12), rightGlass);
-    win.position.set(bounds.cx + bounds.w * 0.16, y, frontZ + 0.04);
+    win.position.set(bounds.cx + bounds.w * 0.16, y, frontZ - 0.45);
     scene.add(win);
     const band = new THREE.Mesh(new THREE.BoxGeometry(rightW * 0.94, floorH * 0.22, 0.2), spandrel);
     band.position.set(bounds.cx + bounds.w * 0.16, podiumH + (f + 0.92) * floorH, frontZ + 0.08);
     scene.add(band);
   }
-  const ribs = 11;
+  const ribs = 7;
   for (let i = 0; i < ribs; i++) {
     const u = (i + 0.5) / ribs - 0.5;
     const rib = new THREE.Mesh(
-      new THREE.BoxGeometry(0.42, solidH * 0.98, 0.7),
+      new THREE.BoxGeometry(0.72, solidH * 0.98, 1.15),
       mat(0xe6e4de, { roughness: 0.55, metalness: 0.08 })
     );
     rib.position.set(
@@ -1612,15 +1648,16 @@ function addSouthGate(feat) {
   lawn.receiveShadow = true;
   g.add(lawn);
 
-  const colors = [0x2f6a32, 0xc43a28, 0xd4a017, 0x3d7a34, 0xc4472e, 0xd8b43a, 0x2f6a32];
-  for (let i = 0; i < colors.length; i++) {
-    const bed = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.36, 7.4), mat(colors[i], { roughness: 1 }));
-    bed.position.set(x - 5.95 + i * 1.7, 0.26, z - 3.4);
+  // still 09：碑后是长条花坛，红花和绿篱相间，不是一排色块。条数按静帧估。
+  const beds = [0x2f6a32, 0xb4332a, 0x3d7a34, 0xc4472e, 0x2f6a32];
+  for (let i = 0; i < beds.length; i++) {
+    const bed = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.42, 14.5), mat(beds[i], { roughness: 1 }));
+    bed.position.set(x - 4.3 + i * 2.15, 0.28, z - 6.2);
     g.add(bed);
   }
 
-  const stoneBody = new THREE.Mesh(new THREE.BoxGeometry(12.4, 1.9, 0.72), mat(0xe8e4dc, { roughness: 0.82 }));
-  stoneBody.position.set(x, 1.2, z + 1.15);
+  const stoneBody = new THREE.Mesh(new THREE.BoxGeometry(14.2, 1.55, 0.9), mat(0xe8e4dc, { roughness: 0.82 }));
+  stoneBody.position.set(x, 1.05, z + 1.15);
   stoneBody.castShadow = true;
   g.add(stoneBody);
   const tex = new THREE.TextureLoader().load('./assets/name-stone-zhejiang-shuren.png');
@@ -1629,7 +1666,7 @@ function addSouthGate(feat) {
     new THREE.PlaneGeometry(11.4, 1.45),
     new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.72 })
   );
-  plate.position.set(x, 1.22, z + 1.54);
+  plate.position.set(x, 1.08, z + 1.64);
   g.add(plate);
 
   for (const sx of [-8.4, 8.4]) {
@@ -1952,11 +1989,11 @@ function addTrackField(L) {
   // Segmented bleachers on the west straight. White peaked canopy only over the center.
   if (render.grandstand === 'west_blue' || render.grandstand === 'west_blue_wave' || render.grandstand === 'west_blue_segmented') {
     const parts = [
-      { len: 13, center: false },
-      { len: 12, center: false },
-      { len: 24, center: true },
-      { len: 12, center: false },
-      { len: 13, center: false },
+      { len: 16, center: false },
+      { len: 14, center: false },
+      { len: 28, center: true },
+      { len: 14, center: false },
+      { len: 16, center: false },
     ];
     const gap = 1.5;
     const total = parts.reduce((s, p) => s + p.len, 0) + gap * (parts.length - 1);
@@ -1965,26 +2002,26 @@ function addTrackField(L) {
       const segLen = part.len;
       const isCenter = part.center;
       const lz = zCursor + segLen / 2;
-      const lx = -(width / 2 + 6.4);
-      for (let r = 0; r < 6; r++) {
+      const lx = -(width / 2 + 8.2);
+      for (let r = 0; r < 8; r++) {
         const seat = new THREE.Mesh(
-          new THREE.BoxGeometry(0.95, 0.32, segLen * 0.94),
+          new THREE.BoxGeometry(1.25, 0.38, segLen * 0.96),
           new THREE.MeshStandardMaterial({ color: isCenter ? 0xc0392b : 0x2f62a8, roughness: 0.85 })
         );
-        const sx = lx + r * 0.95;
-        const seatY = (isCenter ? 2.15 : 1.55) - r * 0.22;
+        const sx = lx + r * 1.2;
+        const seatY = (isCenter ? 3.6 : 2.55) - r * 0.32;
         seat.position.set(cx + sx * cos - lz * sin, Math.max(0.35, seatY), cz + sx * sin + lz * cos);
         seat.rotation.y = -yaw;
         seat.castShadow = true;
         scene.add(seat);
       }
-      const backH = isCenter ? 5.5 : 2.3;
+      const backH = isCenter ? 6.4 : 3.1;
       const back = new THREE.Mesh(
         new THREE.BoxGeometry(0.45, backH, segLen * 0.96),
         new THREE.MeshStandardMaterial({ color: isCenter ? 0x9b1c1c : 0x234e86, roughness: 0.8 })
       );
       const bx = lx - 0.55;
-      back.position.set(cx + bx * cos - lz * sin, isCenter ? 2.95 : 1.35, cz + bx * sin + lz * cos);
+      back.position.set(cx + bx * cos - lz * sin, isCenter ? 3.5 : 1.7, cz + bx * sin + lz * cos);
       back.rotation.y = -yaw;
       back.castShadow = true;
       back.userData = { ...L, name: (L.name || '') + (isCenter ? ' · 主看台' : ' · 蓝色看台'), clickable: true };
@@ -2163,7 +2200,8 @@ function addGolfRange(L) {
       );
       scene.add(post);
     }
-    placeBox(tee, along, -9.4, 2.15, 2.35, 0.07, 3.0, roofWhite);
+    placeBox(tee, along, -9.4, 2.22, 2.7, 0.1, 3.5, roofWhite);
+    placeBox(tee, along, -11.05, 1.95, 2.7, 0.42, 0.08, roofWhite);
   }
 
   const basketAlong = usable / 2 - 1.4;
@@ -2372,15 +2410,10 @@ async function boot() {
 
     for (const w of data.waters || []) {
       addFlat(w.footprint, 0.05, 0x4f90c8, { ...w, clickable: true }, 0.95);
-      // soft bank ring hint
-      const b = ringBounds(w.footprint);
-      const bank = new THREE.Mesh(
-        new THREE.RingGeometry(Math.max(b.w, b.d) * 0.35, Math.max(b.w, b.d) * 0.42, 48),
-        mat(0x7a9a5e)
-      );
-      bank.rotation.x = -Math.PI / 2;
-      bank.position.set(b.cx, 0.03, b.cz);
-      scene.add(bank);
+      for (const e of ringEdges(w.footprint)) {
+        addFlat(offsetEdgeQuad(e, 0.4, 2.6), 0.04, 0x6d8b56, { clickable: false });
+        addFlat(offsetEdgeQuad(e, -0.2, 0.7), 0.065, 0xc9cdc6, { clickable: false });
+      }
     }
 
     for (const p of data.leisure || []) {
