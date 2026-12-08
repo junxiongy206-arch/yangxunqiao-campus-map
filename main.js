@@ -1841,17 +1841,48 @@ function addSouthGate(feat) {
   }
 
   if (feat.hasGlassCanopy) {
-    const roof = mat(0xf7f8f8, { roughness: 0.42, metalness: 0.12 });
-    for (const [dx, dz] of [[14, 18], [22, 18], [14, 28], [22, 28]]) {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 3.0, 8), mat(0xd8dce0));
-      post.position.set(x + dx, 1.5, z + dz);
+    // frame-01：右侧人行道是一串浅拱，不是一块平板。拱数和弯度按静帧估。
+    const roof = mat(0xf4f7f8, {
+      roughness: 0.32,
+      metalness: 0.08,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.86,
+    });
+    const arches = 7;
+    const spine = [];
+    for (let i = 0; i <= arches; i++) {
+      const t = i / arches;
+      spine.push([x + 11 + t * 18, z + 6 + Math.sin(t * Math.PI) * 11]);
+    }
+    for (const [px, pz] of spine) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 2.55, 8), mat(0xd8dce0, { metalness: 0.25 }));
+      post.position.set(px, 1.28, pz);
       g.add(post);
     }
-    const slab = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.14, 12.5), roof);
-    slab.position.set(x + 18, 3.05, z + 23);
-    slab.rotation.z = -0.07;
-    slab.castShadow = true;
-    g.add(slab);
+    for (let i = 0; i < arches; i++) {
+      const [x0, z0] = spine[i];
+      const [x1, z1] = spine[i + 1];
+      const dx = x1 - x0;
+      const dz = z1 - z0;
+      const len = Math.hypot(dx, dz) || 1;
+      const nx = -dz / len;
+      const nz = dx / len;
+      const w = 1.65;
+      const yE = 2.45;
+      const yM = 3.15;
+      const midX = (x0 + x1) / 2;
+      const midZ = (z0 + z1) / 2;
+      const corner = (px, pz, y, side) => new THREE.Vector3(px + nx * side * w, y, pz + nz * side * w);
+      addQuad([
+        corner(x0, z0, yE, -1), corner(x0, z0, yE, 1),
+        corner(midX, midZ, yM, 1), corner(midX, midZ, yM, -1),
+      ], roof);
+      addQuad([
+        corner(midX, midZ, yM, -1), corner(midX, midZ, yM, 1),
+        corner(x1, z1, yE, 1), corner(x1, z1, yE, -1),
+      ], roof);
+    }
     const booth = new THREE.Mesh(new THREE.BoxGeometry(3.6, 2.8, 2.8), mat(0xc8ccd0, { roughness: 0.7 }));
     booth.position.set(x + 7.2, 1.45, z + 21);
     booth.castShadow = true;
