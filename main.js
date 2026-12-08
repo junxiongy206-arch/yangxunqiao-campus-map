@@ -108,6 +108,41 @@ function addExtruded(ring, height, color, meta) {
   return mesh;
 }
 
+function addLakeBoardwalk(ring) {
+  const wood = mat(0xc4a36a, { roughness: 0.78 });
+  for (const e of ringEdges(ring)) {
+    if (e.nz > -0.3 || e.len < 8) continue;
+    if (e.mz > -15 || e.mx < -70 || e.mx > 60) continue;
+    const runs = Math.max(3, Math.round(e.len / 6.5));
+    for (let i = 0; i < runs; i++) {
+      const along = ((i + 0.5) / runs - 0.5) * e.len * 0.94;
+      const inset = i % 2 === 0 ? 3.0 : 6.8;
+      const deck = new THREE.Mesh(
+        new THREE.BoxGeometry(Math.min(5.2, (e.len / runs) * 0.86), 0.14, 2.15),
+        wood
+      );
+      deck.position.set(
+        e.mx + e.dx * along - e.nx * inset,
+        0.34,
+        e.mz + e.dz * along - e.nz * inset
+      );
+      deck.quaternion.copy(edgeQuat(e));
+      scene.add(deck);
+      if (i + 1 < runs) {
+        const nextAlong = along + (e.len * 0.94) / runs;
+        const link = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.14, 4.3), wood);
+        link.position.set(
+          e.mx + e.dx * ((along + nextAlong) * 0.5) - e.nx * 4.9,
+          0.34,
+          e.mz + e.dz * ((along + nextAlong) * 0.5) - e.nz * 4.9
+        );
+        link.quaternion.copy(edgeQuat(e));
+        scene.add(link);
+      }
+    }
+  }
+}
+
 function addFlat(ring, y, color, meta, opacity = 1) {
   if (!ring || ring.length < 3) return null;
   const shape = shapeFromRing(ring);
@@ -745,53 +780,44 @@ function addPitchLines(cx, cz, cos, sin, halfL, halfW) {
 }
 
 function addStandCanopy(cx, cz, cos, sin, yaw, lx, lz, segLen) {
-  const rise = 3.2;
-  const half = 6.2;
-  const y0 = 6.55;
-  const y1 = y0 + rise;
-  const z0 = -segLen / 2 - 0.6;
-  const z1 = segLen / 2 + 0.6;
-  const white = mat(0xf7f8fa, { roughness: 0.4, metalness: 0.04, side: THREE.DoubleSide });
+  // frame-05：中间罩棚是一排白色尖顶，不是单个双坡。尖顶个数按静帧估。
+  const peaks = 5;
+  const half = 7.2;
+  const y0 = 5.35;
+  const rise = 2.7;
+  const white = mat(0xf7f8fa, { roughness: 0.42, metalness: 0.04, side: THREE.DoubleSide });
   const toW = (localX, y, localZ) => new THREE.Vector3(
     cx + localX * cos - localZ * sin,
     y,
     cz + localX * sin + localZ * cos
   );
-  addQuad([
-    toW(lx - half, y0, lz + z0),
-    toW(lx, y1, lz + z0),
-    toW(lx, y1, lz + z1),
-    toW(lx - half, y0, lz + z1),
-  ], white);
-  addQuad([
-    toW(lx, y1, lz + z0),
-    toW(lx + half, y0, lz + z0),
-    toW(lx + half, y0, lz + z1),
-    toW(lx, y1, lz + z1),
-  ], white);
-  const ridge = new THREE.Mesh(
-    new THREE.BoxGeometry(0.42, 0.28, segLen + 1.5),
-    mat(0xffffff, { roughness: 0.35 })
-  );
-  ridge.position.copy(toW(lx, y1 + 0.12, lz));
-  ridge.rotation.y = -yaw;
-  ridge.castShadow = true;
-  scene.add(ridge);
-  for (const endZ of [z0, z1]) {
+  const span = segLen + 1.4;
+  const seg = span / peaks;
+  const zStart = -span / 2;
+  for (let i = 0; i < peaks; i++) {
+    const zA = zStart + i * seg;
+    const zB = zA + seg;
+    const zM = (zA + zB) / 2;
     addQuad([
-      toW(lx - half, y0, lz + endZ),
-      toW(lx, y1, lz + endZ),
-      toW(lx + half, y0, lz + endZ),
-      toW(lx + half, y0, lz + endZ),
+      toW(lx - half, y0, lz + zA),
+      toW(lx + half, y0, lz + zA),
+      toW(lx + half, y0 + rise, lz + zM),
+      toW(lx - half, y0 + rise, lz + zM),
+    ], white);
+    addQuad([
+      toW(lx - half, y0 + rise, lz + zM),
+      toW(lx + half, y0 + rise, lz + zM),
+      toW(lx + half, y0, lz + zB),
+      toW(lx - half, y0, lz + zB),
     ], white);
   }
-  for (const oz of [-segLen * 0.36, segLen * 0.36]) {
+  for (const oz of [-segLen * 0.32, 0, segLen * 0.32]) {
     const post = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.12, 0.15, 5.4, 6),
+      new THREE.CylinderGeometry(0.12, 0.15, 4.6, 6),
       mat(0xd5d8dc, { metalness: 0.35 })
     );
     const tlz = lz + oz;
-    post.position.set(cx + lx * cos - tlz * sin, 2.9, cz + lx * sin + tlz * cos);
+    post.position.set(cx + (lx - 1.2) * cos - tlz * sin, 2.5, cz + (lx - 1.2) * sin + tlz * cos);
     scene.add(post);
   }
 }
@@ -838,10 +864,10 @@ function addAnnexMassing(b) {
   brown.castShadow = true;
   scene.add(brown);
   const pv = new THREE.Mesh(
-    new THREE.BoxGeometry(c.w * 0.34, 0.1, c.d * 0.28),
-    pvMaterial(3, 2)
+    new THREE.BoxGeometry(c.w * 0.72, 0.1, c.d * 0.62),
+    pvMaterial(8, 5)
   );
-  pv.position.set(c.cx + c.w * 0.16, H + 0.22, c.cz + c.d * 0.08);
+  pv.position.set(c.cx + c.w * 0.06, H + 0.22, c.cz + c.d * 0.08);
   scene.add(pv);
   const unitMat = mat(0x9aa3ab, { metalness: 0.25, roughness: 0.55 });
   const fanMat = mat(0x2c3136);
@@ -975,7 +1001,7 @@ function addLibraryMassing(b) {
     len * 0.9,
     glassH,
     0.22,
-    mat(0xa9d0d8, { metalness: 0.06, roughness: 0.2, transparent: true, opacity: 0.78 })
+    mat(0x5f8496, { metalness: 0.12, roughness: 0.16, transparent: true, opacity: 0.9 })
   );
   glass.userData = b;
   pickables.push(glass);
@@ -1012,29 +1038,54 @@ function addLibraryMassing(b) {
     facade,
     du,
     dv,
-    H + 1.15,
-    len * 0.2,
-    1.15,
-    Math.max(8, Math.abs(dv) * 0.72),
-    mat(0xe7eef3, { metalness: 0.08, roughness: 0.22, transparent: true, opacity: 0.82 })
+    H + 1.05,
+    len * 0.56,
+    0.7,
+    Math.max(9, Math.abs(dv) * 0.62),
+    mat(0xb7d4e2, { metalness: 0.05, roughness: 0.18, transparent: true, opacity: 0.78 })
   );
-  placeBox(facade, du, dv, H + 1.85, len * 0.22, 0.18, Math.max(8, Math.abs(dv) * 0.76), mat(0xf3f1ea, { roughness: 0.7 }));
-  const pvCols = 9;
-  const pvRows = 3;
+  placeBox(
+    facade, du, dv, H + 1.72,
+    len * 0.62, 0.16, Math.max(10, Math.abs(dv) * 0.7),
+    mat(0xf3f1ea, { roughness: 0.65 })
+  );
+  const pvCols = 16;
+  const pvRows = 7;
+  const skyHalfU = len * 0.28;
+  const skyHalfV = Math.max(4.5, Math.abs(dv) * 0.28);
   for (let r = 0; r < pvRows; r++) {
     for (let c = 0; c < pvCols; c++) {
-      const u = ((c + 0.5) / pvCols - 0.5) * len * 0.72;
-      const v = dv * 0.42 + (r - (pvRows - 1) / 2) * Math.max(3.2, Math.abs(dv) * 0.22);
-      if (Math.abs(u - du) < len * 0.12 && Math.abs(v - dv) < 4) continue;
+      const u = ((c + 0.5) / pvCols - 0.5) * len * 0.9;
+      const v = dv * 0.15 + (r - (pvRows - 1) / 2) * (Math.max(18, Math.abs(dv) * 0.85) / pvRows);
+      if (Math.abs(u - du) < skyHalfU && Math.abs(v - dv) < skyHalfV) continue;
       placeBox(
-        facade, u, v, H + 0.52,
-        (len * 0.72) / pvCols * 0.82,
-        0.08,
-        Math.max(2.4, Math.abs(dv) * 0.16),
+        facade, u, v, H + 0.5,
+        (len * 0.9) / pvCols * 0.86,
+        0.07,
+        Math.max(18, Math.abs(dv) * 0.85) / pvRows * 0.82,
         pvMaterial(1, 1)
       );
     }
   }
+  const sign = new THREE.Mesh(
+    new THREE.PlaneGeometry(Math.min(28, len * 0.38), 2.1),
+    new THREE.MeshStandardMaterial({
+      map: makeTextTexture('贺田图书馆', {
+        w: 1280,
+        h: 220,
+        color: '#f3f1ea',
+        font: 'bold 150px "WenQuanYi Micro Hei", "Droid Sans Fallback", sans-serif',
+      }),
+      transparent: true,
+      alphaTest: 0.2,
+      depthWrite: false,
+      roughness: 0.45,
+      metalness: 0.05,
+    })
+  );
+  sign.position.copy(at(0, 0.78, podiumTop + glassH * 0.22));
+  sign.quaternion.copy(edgeQuat(facade));
+  scene.add(sign);
 
   const steps = 10;
   const stairW = len * 0.24;
@@ -1229,6 +1280,20 @@ function addLakeTower(b) {
   const awning = new THREE.Mesh(new THREE.BoxGeometry(bounds.w * 0.48, 0.22, 3.6), mat(0xd5dadf));
   awning.position.set(bounds.cx, 3.3, bounds.maxZ + 1.2);
   scene.add(awning);
+  const gridMat = mat(0xf2f3f1, { roughness: 0.9 });
+  for (let i = -2; i <= 2; i++) {
+    const lineA = new THREE.Mesh(new THREE.BoxGeometry(bounds.w * 0.92, 0.05, 0.14), gridMat);
+    lineA.position.set(bounds.cx, podiumH + 0.05, bounds.cz + i * bounds.d * 0.16);
+    scene.add(lineA);
+    const lineB = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.05, bounds.d * 0.88), gridMat);
+    lineB.position.set(bounds.cx + i * bounds.w * 0.16, podiumH + 0.05, bounds.cz);
+    scene.add(lineB);
+  }
+  for (const side of [-1, 1]) {
+    const hedge = new THREE.Mesh(new THREE.BoxGeometry(bounds.w * 0.72, 0.75, 1.15), mat(0x8a2f3c, { roughness: 1 }));
+    hedge.position.set(bounds.cx, 0.4, bounds.cz + side * (bounds.d * 0.58));
+    scene.add(hedge);
+  }
 
   const solidH = crownBase - podiumH;
   const leftW = bounds.w * 0.34;
@@ -1263,7 +1328,7 @@ function addLakeTower(b) {
   const rightW = bounds.w * 0.64;
   const right = new THREE.Mesh(
     new THREE.BoxGeometry(rightW, solidH, bounds.d * 0.96),
-    mat(0xb7bec6, { roughness: 0.72, metalness: 0.04 })
+    mat(0x5c656e, { roughness: 0.62, metalness: 0.06 })
   );
   right.position.set(bounds.cx + bounds.w * 0.16, podiumH + solidH / 2, bounds.cz);
   right.userData = b;
@@ -1288,7 +1353,7 @@ function addLakeTower(b) {
     const u = (i + 0.5) / ribs - 0.5;
     const rib = new THREE.Mesh(
       new THREE.BoxGeometry(0.72, solidH * 0.98, 1.15),
-      mat(0xe6e4de, { roughness: 0.55, metalness: 0.08 })
+      mat(0x3e4650, { roughness: 0.5, metalness: 0.1 })
     );
     rib.position.set(
       bounds.cx + bounds.w * 0.16 + u * rightW * 0.88,
@@ -1297,6 +1362,15 @@ function addLakeTower(b) {
     );
     rib.castShadow = true;
     scene.add(rib);
+  }
+  for (let f = 2; f < rows; f += 3) {
+    const unit = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.48, 0.42), mat(0xd8dce0, { roughness: 0.55 }));
+    unit.position.set(
+      bounds.cx + bounds.w * 0.34,
+      podiumH + (f + 0.45) * floorH,
+      frontZ + 0.15
+    );
+    scene.add(unit);
   }
 
   const joint = new THREE.Mesh(new THREE.BoxGeometry(0.28, solidH, 0.4), mat(0xd5d8dc));
@@ -1619,17 +1693,18 @@ function addSouthGate(feat) {
   const g = new THREE.Group();
   const x = feat.center[0];
   const z = feat.center[1];
-  const archMat = mat(0xdedbd4, { roughness: 0.72, metalness: 0.04, side: THREE.DoubleSide });
-
+  // frame-01 的入口是环岛弯路，看不见高石阙。弧线按静帧估，不是测绘。
   for (const side of [-1, 1]) {
-    const arch = new THREE.Mesh(buildArchGeometry(side), archMat);
-    arch.position.set(x, 0, z - 6.5);
-    arch.castShadow = true;
-    arch.receiveShadow = true;
-    g.add(arch);
-    const foot = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.7, 5.4), mat(0xd5d2cb, { roughness: 0.85 }));
-    foot.position.set(x + side * 16.5, 0.35, z - 6.5);
-    g.add(foot);
+    const curve = [];
+    for (let i = 0; i <= 16; i++) {
+      const t = i / 16;
+      const ang = 0.4 + t * 1.5;
+      curve.push([
+        x + side * (6 + Math.cos(ang) * 22),
+        z + 2 + Math.sin(ang) * 18,
+      ]);
+    }
+    roadRibbon(curve, 7.2, 0x5c5f66, 0.045);
   }
 
   const plaza = new THREE.Mesh(new THREE.PlaneGeometry(46, 42), mat(0xc9c4b8, { roughness: 0.95 }));
@@ -1648,11 +1723,11 @@ function addSouthGate(feat) {
   lawn.receiveShadow = true;
   g.add(lawn);
 
-  // still 09：碑后是长条花坛，红花和绿篱相间，不是一排色块。条数按静帧估。
-  const beds = [0x2f6a32, 0xb4332a, 0x3d7a34, 0xc4472e, 0x2f6a32];
-  for (let i = 0; i < beds.length; i++) {
-    const bed = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.42, 14.5), mat(beds[i], { roughness: 1 }));
-    bed.position.set(x - 4.3 + i * 2.15, 0.28, z - 6.2);
+  // frame-01：中岛是横向的绿、红、黄条。条数和宽度按静帧估。校名石仍用早先读清的「浙江树人大学」。
+  const bands = [0x2f6a32, 0xc4472e, 0xd4a017, 0x3d7a34, 0xb4332a];
+  for (let i = 0; i < bands.length; i++) {
+    const bed = new THREE.Mesh(new THREE.BoxGeometry(13.2, 0.48, 1.55), mat(bands[i], { roughness: 1 }));
+    bed.position.set(x, 0.34, z - 1.6 - i * 1.75);
     g.add(bed);
   }
 
@@ -1699,17 +1774,27 @@ function addSouthGate(feat) {
   }
 
   if (feat.hasGlassCanopy) {
-    for (let i = 0; i < 6; i++) {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 3.2, 8), mat(0xcfd5da, { metalness: 0.45 }));
-      post.position.set(x + 24, 1.6, z - 4 + i * 3.2);
+    const roof = mat(0xf7f8f8, { roughness: 0.42, metalness: 0.12 });
+    for (const [dx, dz] of [[14, 18], [22, 18], [14, 28], [22, 28]]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 3.0, 8), mat(0xd8dce0));
+      post.position.set(x + dx, 1.5, z + dz);
       g.add(post);
     }
-    const canopy = new THREE.Mesh(
-      new THREE.BoxGeometry(4.6, 0.1, 18),
-      mat(0xb7d4e4, { metalness: 0.3, roughness: 0.18, transparent: true, opacity: 0.72 })
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.14, 12.5), roof);
+    slab.position.set(x + 18, 3.05, z + 23);
+    slab.rotation.z = -0.07;
+    slab.castShadow = true;
+    g.add(slab);
+    const booth = new THREE.Mesh(new THREE.BoxGeometry(3.6, 2.8, 2.8), mat(0xc8ccd0, { roughness: 0.7 }));
+    booth.position.set(x + 7.2, 1.45, z + 21);
+    booth.castShadow = true;
+    g.add(booth);
+    const boothWin = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.3, 0.7),
+      glassMaterial(0x9ec4d2)
     );
-    canopy.position.set(x + 24, 3.3, z + 4);
-    g.add(canopy);
+    boothWin.position.set(x + 7.2, 1.75, z + 22.45);
+    g.add(boothWin);
   }
 
   if (feat.zebra) {
@@ -1718,6 +1803,12 @@ function addSouthGate(feat) {
       stripe.rotation.x = -Math.PI / 2;
       stripe.position.set(x - 9.5 + i * 2.1, 0.07, z + 22);
       g.add(stripe);
+    }
+    for (let i = 0; i < 7; i++) {
+      const yel = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 8), mat(0xe6c84a));
+      yel.rotation.x = -Math.PI / 2;
+      yel.position.set(x - 10 + i * 3.4, 0.085, z + 32);
+      g.add(yel);
     }
   }
   if (feat.bollards !== false) {
@@ -1878,6 +1969,32 @@ function addTrackField(L) {
   scene.add(trackMesh);
   pickables.push(trackMesh);
 
+  // frame-05：跑道外侧还有一圈红铺装。宽度按静帧估。
+  const apronOuter = stadiumPolyline(cx, cz, length + 8, width + 8, yawDeg, 24);
+  const apronShape = new THREE.Shape();
+  apronOuter.forEach(([px, pz], i) => {
+    if (i === 0) apronShape.moveTo(px, -pz);
+    else apronShape.lineTo(px, -pz);
+  });
+  apronShape.closePath();
+  const apronHole = new THREE.Path();
+  for (let i = outer.length - 1; i >= 0; i--) {
+    const [px, pz] = outer[i];
+    if (i === outer.length - 1) apronHole.moveTo(px, -pz);
+    else apronHole.lineTo(px, -pz);
+  }
+  apronHole.closePath();
+  apronShape.holes.push(apronHole);
+  const apronGeo = new THREE.ShapeGeometry(apronShape, 24);
+  apronGeo.rotateX(-Math.PI / 2);
+  const apronMesh = new THREE.Mesh(
+    apronGeo,
+    new THREE.MeshStandardMaterial({ color: 0x9a3b30, roughness: 1 })
+  );
+  apronMesh.position.y = 0.05;
+  apronMesh.receiveShadow = true;
+  scene.add(apronMesh);
+
   // Inner grass field
   addStadiumMesh(inner, 0.08, render.fieldColor || '#4f8f45', { ...L, clickable: true });
 
@@ -1995,7 +2112,7 @@ function addTrackField(L) {
       { len: 14, center: false },
       { len: 16, center: false },
     ];
-    const gap = 1.5;
+    const gap = 3.4;
     const total = parts.reduce((s, p) => s + p.len, 0) + gap * (parts.length - 1);
     let zCursor = -total / 2;
     for (const part of parts) {
@@ -2414,6 +2531,7 @@ async function boot() {
         addFlat(offsetEdgeQuad(e, 0.4, 2.6), 0.04, 0x6d8b56, { clickable: false });
         addFlat(offsetEdgeQuad(e, -0.2, 0.7), 0.065, 0xc9cdc6, { clickable: false });
       }
+      if (w.name === '越湖') addLakeBoardwalk(w.footprint);
     }
 
     for (const p of data.leisure || []) {
