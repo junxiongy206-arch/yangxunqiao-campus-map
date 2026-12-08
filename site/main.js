@@ -1055,7 +1055,7 @@ function addLibraryMassing(b) {
     len * 0.9,
     glassH,
     0.22,
-    mat(0x5f8496, { metalness: 0.12, roughness: 0.16, transparent: true, opacity: 0.9 })
+    mat(0x8eb6c8, { metalness: 0.28, roughness: 0.08, transparent: true, opacity: 0.78 })
   );
   glass.userData = b;
   pickables.push(glass);
@@ -1122,13 +1122,13 @@ function addLibraryMassing(b) {
     }
   }
   const sign = new THREE.Mesh(
-    new THREE.PlaneGeometry(Math.min(28, len * 0.38), 2.1),
+    new THREE.PlaneGeometry(Math.min(36, len * 0.5), 3.4),
     new THREE.MeshStandardMaterial({
       map: makeTextTexture('贺田图书馆', {
         w: 1280,
-        h: 220,
-        color: '#f3f1ea',
-        font: 'bold 150px "WenQuanYi Micro Hei", "Droid Sans Fallback", sans-serif',
+        h: 256,
+        color: '#ffffff',
+        font: 'bold 168px "WenQuanYi Micro Hei", "Droid Sans Fallback", sans-serif',
       }),
       transparent: true,
       alphaTest: 0.2,
@@ -1137,7 +1137,7 @@ function addLibraryMassing(b) {
       metalness: 0.05,
     })
   );
-  sign.position.copy(at(0, 0.78, podiumTop + glassH * 0.22));
+  sign.position.copy(at(0, 0.95, podiumTop + glassH * 0.34));
   sign.quaternion.copy(edgeQuat(facade));
   scene.add(sign);
 
