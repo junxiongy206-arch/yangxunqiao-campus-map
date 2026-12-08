@@ -1378,6 +1378,35 @@ function addLakeTower(b) {
     hedge.position.set(bounds.cx, 0.4, bounds.cz + side * (bounds.d * 0.58));
     scene.add(hedge);
   }
+  // frame-11：裙房外墙也是浅色窗格，不是一整块素墙。列数按画面估。
+  const podiumGlass = glassMaterial(0x7f9aab);
+  const podiumFrame = mat(0xd8d6ce, { roughness: 0.74 });
+  const addPodiumFace = (axis, face, span, cols) => {
+    for (let r = 0; r < 2; r++) {
+      const y = 1.4 + r * 2.3;
+      for (let c = 0; c < cols; c++) {
+        const t = ((c + 0.5) / cols - 0.5) * span * 0.84;
+        const ww = (span * 0.84) / cols * 0.66;
+        const win = new THREE.Mesh(
+          new THREE.BoxGeometry(axis === 'z' ? ww : 0.1, 1.28, axis === 'z' ? 0.1 : ww),
+          podiumGlass
+        );
+        if (axis === 'z') win.position.set(bounds.cx + t, y, face);
+        else win.position.set(face, y, bounds.cz + t);
+        scene.add(win);
+      }
+      const band = new THREE.Mesh(
+        new THREE.BoxGeometry(axis === 'z' ? span * 0.88 : 0.1, 0.1, axis === 'z' ? 0.1 : span * 0.88),
+        podiumFrame
+      );
+      if (axis === 'z') band.position.set(bounds.cx, y + 0.78, face);
+      else band.position.set(face, y + 0.78, bounds.cz);
+      scene.add(band);
+    }
+  };
+  addPodiumFace('z', bounds.cz + bounds.d * 0.52 + 0.08, bounds.w, 6);
+  addPodiumFace('x', bounds.cx + bounds.w * 0.51 + 0.08, bounds.d * 0.72, 4);
+  addPodiumFace('x', bounds.cx - bounds.w * 0.51 - 0.08, bounds.d * 0.72, 4);
 
   const solidH = crownBase - podiumH;
   const leftW = bounds.w * 0.34;
