@@ -2621,8 +2621,22 @@ async function boot() {
       post.userData = { ...lm, clickable: true };
       scene.add(post);
       pickables.push(post);
-      const board = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.2, 0.12), mat(0x173038));
-      board.position.set(x, 3.4, z);
+      const label = lm.board || lm.name || '';
+      const boardW = Math.min(7.4, 1.7 + label.length * 0.78);
+      const board = new THREE.Mesh(
+        new THREE.BoxGeometry(boardW, 1.35, 0.12),
+        new THREE.MeshStandardMaterial({
+          map: makeTextTexture(label, {
+            w: 1024,
+            h: 256,
+            color: '#f4f7f4',
+            bg: '#173038',
+            font: 'bold 86px "WenQuanYi Micro Hei", "Droid Sans Fallback", sans-serif',
+          }),
+          roughness: 0.55,
+        })
+      );
+      board.position.set(x, 4.15, z);
       board.userData = post.userData;
       scene.add(board);
       pickables.push(board);
