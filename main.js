@@ -906,8 +906,24 @@ function addAnnexMassing(b) {
   const ribbon = glassMaterial(0x24384a);
   const frameMat = mat(0xe7e8e6, { roughness: 0.72 });
   const floors = Math.max(3, (b.levels || 5) - 1);
+  const punched = glassMaterial(0x3d5c72);
   for (const e of ringEdges(b.footprint)) {
     if (e.len < 12) continue;
+    // frame-03：朝东的长边是点窗。朝湖、朝图书馆的几面仍按 frame-07 留横向玻璃带。
+    if (e.nx > 0.85) {
+      const pCols = Math.max(8, Math.round(e.len / 3.6));
+      const pFloors = 4;
+      for (let f = 0; f < pFloors; f++) {
+        const y = 3.4 + f * 3.05;
+        for (let c = 0; c < pCols; c++) {
+          const along = ((c + 0.5) / pCols - 0.5) * e.len * 0.9;
+          placeBox(e, along, 0.08, y, 1.35, 1.15, 0.22, frameMat);
+          placeBox(e, along, 0.16, y, 1.05, 0.9, 0.12, punched);
+        }
+      }
+      placeBox(e, 0, 0.12, H + 0.45, e.len, 0.9, 0.42, mat(0xe4e6e4, { roughness: 0.8 }));
+      continue;
+    }
     const cols = Math.max(5, Math.round(e.len / 2.8));
     for (let f = 0; f < floors; f++) {
       const y = 2.6 + (f + 0.45) * ((H - 3.2) / floors);
