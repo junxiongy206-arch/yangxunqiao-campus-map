@@ -834,10 +834,27 @@ function addEventTent(x, z, color) {
 
 function addAnnexMassing(b) {
   const H = b.height || 16.5;
-  // frame-03：下段深灰、上段浅灰，窗是点窗。屋顶光伏顺着折角铺开，中间留设备空档。
-  extrudeBetween(b.footprint, 0.05, H * 0.4, mat(0x4a5058, { roughness: 0.86 }), null);
-  const body = extrudeBetween(b.footprint, H * 0.4, H, mat(0xd5d8dc, { roughness: 0.84 }), b);
-  addPunchedFacade(b.footprint, H, b.levels || 4, { spacing: 3.1, ww: 1.15, wh: 1.25, color: 0x6d8ea4 });
+  // frame-07：浅灰混凝土、横向玻璃带，屋顶光伏绕开中间一排白色室外机。
+  extrudeBetween(b.footprint, 0.05, 2.2, mat(0x8d9298, { roughness: 0.88 }), null);
+  const body = extrudeBetween(b.footprint, 2.2, H, mat(0xd9dce0, { roughness: 0.84 }), b);
+  const ribbon = glassMaterial(0x24384a);
+  const frameMat = mat(0xe7e8e6, { roughness: 0.72 });
+  const floors = Math.max(3, (b.levels || 5) - 1);
+  for (const e of ringEdges(b.footprint)) {
+    if (e.len < 12) continue;
+    const cols = Math.max(5, Math.round(e.len / 2.8));
+    for (let f = 0; f < floors; f++) {
+      const y = 2.6 + (f + 0.45) * ((H - 3.2) / floors);
+      const wh = Math.min(1.05, (H - 3.2) / floors * 0.42);
+      placeBox(e, 0, 0.1, y, e.len * 0.88, wh, 0.08, ribbon);
+      for (let c = 0; c <= cols; c++) {
+        const along = (c / cols - 0.5) * e.len * 0.88;
+        placeBox(e, along, 0.18, y, 0.08, wh * 1.05, 0.12, frameMat);
+      }
+      placeBox(e, 0, 0.16, y - wh * 0.62, e.len * 0.92, 0.14, 0.22, frameMat);
+    }
+    placeBox(e, 0, 0.12, H + 0.45, e.len, 0.9, 0.42, mat(0xe4e6e4, { roughness: 0.8 }));
+  }
   const south = southFacade(b.footprint);
   for (let s = 0; s < 6; s++) {
     placeBox(
@@ -857,7 +874,7 @@ function addAnnexMassing(b) {
   }
   addFlatPv(b.footprint, H, { pv: true, pvCoverage: 0.62 });
   const c = ringBounds(b.footprint);
-  const unitMat = mat(0x9aa3ab, { metalness: 0.25, roughness: 0.55 });
+  const unitMat = mat(0xe7eaee, { metalness: 0.2, roughness: 0.45 });
   const fanMat = mat(0x2c3136);
   for (let i = 0; i < 12; i++) {
     const col = i % 6;
@@ -919,7 +936,9 @@ function addFlatPv(ring, baseH, roof) {
   ));
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
-      if (cover < 0.85 && c >= Math.floor(cols * 0.4) && c < Math.ceil(cols * 0.6) && r >= Math.floor(rows * 0.32) && r < Math.ceil(rows * 0.62)) continue;
+      if (cover < 0.32) {
+        if ((r + 0.5) / rows > cover + 0.06) continue;
+      } else if (cover < 0.85 && c >= Math.floor(cols * 0.4) && c < Math.ceil(cols * 0.6) && r >= Math.floor(rows * 0.32) && r < Math.ceil(rows * 0.62)) continue;
       const l = frame.minL + inset + (c + 0.5) * (frame.len - inset * 2) / cols;
       const s = frame.minS + inset + (r + 0.5) * (frame.wid - inset * 2) / rows;
       const p = framePoint(frame, l, s, baseH + 0.16);
@@ -2624,6 +2643,16 @@ async function boot() {
       else if (b.roof?.type === 'pitched') addPitchedRoof(b.footprint, b.height, b.roof);
       else addFlatPv(b.footprint, b.height, b.roof);
       if (pale || b.id === '978955560') addWindowBands(b.footprint, b.height, b.levels || 4);
+      if (b.id === '978955552') addPunchedFacade(b.footprint, b.height, 2, { spacing: 4.4, ww: 1.7, wh: 1.25, color: 0x3a5164 });
+      // 东北六栋没有近景。只加三层点窗和女儿墙，不挂园名，也不做外廊或光伏。
+      if (!b.roof) {
+        addPunchedFacade(b.footprint, b.height, b.levels || 3, { spacing: 3.4, ww: 1.25, wh: 1.15, color: 0x3a5164 });
+        const parapet = mat(0xd5d8d4, { roughness: 0.86 });
+        for (const e of ringEdges(b.footprint)) {
+          if (e.len < 8) continue;
+          placeBox(e, 0, 0.02, b.height + 0.32, e.len, 0.64, 0.28, parapet);
+        }
+      }
       void mesh;
     }
 
