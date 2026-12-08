@@ -563,6 +563,28 @@ function addWindowBands(ring, height, levels) {
   }
 }
 
+function addRibbonBands(ring, height, levels) {
+  const floors = Math.max(3, levels || 4);
+  const edges = ringEdges(ring).slice().sort((a, b) => b.len - a.len);
+  const maxL = edges[0]?.len || 0;
+  const glass = glassMaterial(0x243848);
+  const mullion = mat(0xe7e9e6, { roughness: 0.7 });
+  for (const e of edges) {
+    if (e.len < Math.max(16, maxL * 0.45)) continue;
+    const cols = Math.max(6, Math.round(e.len / 3.2));
+    for (let f = 0; f < floors; f++) {
+      const y = (f + 0.55) * (height / floors);
+      const wh = Math.min(1.12, (height / floors) * 0.32);
+      placeBox(e, 0, 0.1, y, e.len * 0.9, wh, 0.08, glass);
+      for (let c = 0; c <= cols; c++) {
+        const along = (c / cols - 0.5) * e.len * 0.9;
+        placeBox(e, along, 0.16, y, 0.07, wh, 0.1, mullion);
+      }
+      placeBox(e, 0, 0.14, y - wh * 0.62, e.len * 0.92, 0.12, 0.16, mullion);
+    }
+  }
+}
+
 function addPunchedFacade(ring, height, floors, opts = {}) {
   const skipNz = opts.skipSouth ? 0.72 : 2;
   const glass = glassMaterial(opts.color || 0x4d6e88);
@@ -1315,13 +1337,28 @@ function addLakeTower(b) {
   const awning = new THREE.Mesh(new THREE.BoxGeometry(bounds.w * 0.48, 0.22, 3.6), mat(0xd5dadf));
   awning.position.set(bounds.cx, 3.3, bounds.maxZ + 1.2);
   scene.add(awning);
-  const gridMat = mat(0xf2f3f1, { roughness: 0.9 });
-  for (let i = -2; i <= 2; i++) {
-    const lineA = new THREE.Mesh(new THREE.BoxGeometry(bounds.w * 0.92, 0.05, 0.14), gridMat);
-    lineA.position.set(bounds.cx, podiumH + 0.05, bounds.cz + i * bounds.d * 0.16);
+  // frame-11：塔身没有占满轮廓，南侧留出一块混凝土屋面，上面是浅色分格，没有光伏。
+  const shaftD = bounds.d * 0.72;
+  const shaftZ = bounds.cz - bounds.d * 0.12;
+  const apronNorth = shaftZ + shaftD / 2 + 0.2;
+  const apronSouth = bounds.maxZ - 0.25;
+  const apronD = Math.max(3.2, apronSouth - apronNorth);
+  const apronZ = (apronNorth + apronSouth) / 2;
+  const deck = new THREE.Mesh(
+    new THREE.BoxGeometry(bounds.w * 0.94, 0.08, apronD),
+    mat(0xb4b0a8, { roughness: 0.96 })
+  );
+  deck.position.set(bounds.cx, podiumH + 0.02, apronZ);
+  scene.add(deck);
+  const gridMat = mat(0xf4f5f2, { roughness: 0.85 });
+  const gridN = 6;
+  for (let i = 0; i < gridN; i++) {
+    const t = i / (gridN - 1) - 0.5;
+    const lineA = new THREE.Mesh(new THREE.BoxGeometry(bounds.w * 0.86, 0.04, 0.1), gridMat);
+    lineA.position.set(bounds.cx, podiumH + 0.08, apronZ + t * apronD * 0.86);
     scene.add(lineA);
-    const lineB = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.05, bounds.d * 0.88), gridMat);
-    lineB.position.set(bounds.cx + i * bounds.w * 0.16, podiumH + 0.05, bounds.cz);
+    const lineB = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.04, apronD * 0.9), gridMat);
+    lineB.position.set(bounds.cx + t * bounds.w * 0.82, podiumH + 0.08, apronZ);
     scene.add(lineB);
   }
   for (const side of [-1, 1]) {
@@ -1333,10 +1370,10 @@ function addLakeTower(b) {
   const solidH = crownBase - podiumH;
   const leftW = bounds.w * 0.34;
   const left = new THREE.Mesh(
-    new THREE.BoxGeometry(leftW, solidH, bounds.d * 0.96),
+    new THREE.BoxGeometry(leftW, solidH, shaftD),
     mat(0xe6e4de, { roughness: 0.82 })
   );
-  left.position.set(bounds.cx - bounds.w * 0.32, podiumH + solidH / 2, bounds.cz);
+  left.position.set(bounds.cx - bounds.w * 0.32, podiumH + solidH / 2, shaftZ);
   left.userData = b;
   left.castShadow = true;
   scene.add(left);
@@ -1344,7 +1381,7 @@ function addLakeTower(b) {
 
   const rows = Math.max(8, floors - 1);
   const cols = 4;
-  const frontZ = bounds.cz + (bounds.d * 0.96) / 2 + 0.06;
+  const frontZ = shaftZ + shaftD / 2 + 0.06;
   for (let f = 0; f < rows; f++) {
     for (let i = 0; i < cols; i++) {
       const win = new THREE.Mesh(
@@ -1362,10 +1399,10 @@ function addLakeTower(b) {
 
   const rightW = bounds.w * 0.64;
   const right = new THREE.Mesh(
-    new THREE.BoxGeometry(rightW, solidH, bounds.d * 0.96),
+    new THREE.BoxGeometry(rightW, solidH, shaftD),
     mat(0x5c656e, { roughness: 0.62, metalness: 0.06 })
   );
-  right.position.set(bounds.cx + bounds.w * 0.16, podiumH + solidH / 2, bounds.cz);
+  right.position.set(bounds.cx + bounds.w * 0.16, podiumH + solidH / 2, shaftZ);
   right.userData = b;
   right.castShadow = true;
   scene.add(right);
@@ -2639,10 +2676,14 @@ async function boot() {
         ? 0xd5d8dc
         : ((b.name || '').includes('食堂') ? 0xd6c3a8 : (pale ? 0xd7dad6 : color));
       const mesh = addExtruded(b.footprint, b.height, wall, b);
-      if (b.roof?.type === 'folded_pitch') addFoldedRoof(b.footprint, b.height, b.roof);
+      // frame-09：图书馆南侧这一排是重复的折板光伏。544 和另外两栋尚学一样长，静帧里不是单独一条双坡。
+      const southSawtooth = b.id === '978955544';
+      if (b.roof?.type === 'folded_pitch' || southSawtooth) addFoldedRoof(b.footprint, b.height, b.roof);
       else if (b.roof?.type === 'pitched') addPitchedRoof(b.footprint, b.height, b.roof);
       else addFlatPv(b.footprint, b.height, b.roof);
-      if (pale || b.id === '978955560') addWindowBands(b.footprint, b.height, b.levels || 4);
+      const ribbonRow = b.id === '978955542' || b.id === '978955543' || b.id === '978955544' || b.id === '978955549' || b.id === '978955550';
+      if (ribbonRow) addRibbonBands(b.footprint, b.height, b.levels || 4);
+      else if (pale || b.id === '978955560') addWindowBands(b.footprint, b.height, b.levels || 4);
       if (b.id === '978955552') addPunchedFacade(b.footprint, b.height, 2, { spacing: 4.4, ww: 1.7, wh: 1.25, color: 0x3a5164 });
       // 东北六栋没有近景。只加三层点窗和女儿墙，不挂园名，也不做外廊或光伏。
       if (!b.roof) {
