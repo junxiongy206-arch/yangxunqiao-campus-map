@@ -805,8 +805,8 @@ function addStandCanopy(cx, cz, cos, sin, yaw, lx, lz, segLen) {
   // frame-05：中间罩棚是一排白色尖顶，不是单个双坡。尖顶个数按静帧估。
   const peaks = 5;
   const half = 7.2;
-  const y0 = 5.35;
-  const rise = 2.7;
+  const y0 = 4.15;
+  const rise = 2.05;
   const white = mat(0xf7f8fa, { roughness: 0.42, metalness: 0.04, side: THREE.DoubleSide });
   const toW = (localX, y, localZ) => new THREE.Vector3(
     cx + localX * cos - localZ * sin,
@@ -835,11 +835,11 @@ function addStandCanopy(cx, cz, cos, sin, yaw, lx, lz, segLen) {
   }
   for (const oz of [-segLen * 0.32, 0, segLen * 0.32]) {
     const post = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.12, 0.15, 4.6, 6),
+      new THREE.CylinderGeometry(0.12, 0.15, y0 - 0.35, 6),
       mat(0xd5d8dc, { metalness: 0.35 })
     );
     const tlz = lz + oz;
-    post.position.set(cx + (lx - 1.2) * cos - tlz * sin, 2.5, cz + (lx - 1.2) * sin + tlz * cos);
+    post.position.set(cx + (lx - 1.2) * cos - tlz * sin, (y0 - 0.35) / 2, cz + (lx - 1.2) * sin + tlz * cos);
     scene.add(post);
   }
 }
@@ -2192,25 +2192,36 @@ function addTrackField(L) {
       const isCenter = part.center;
       const lz = zCursor + segLen / 2;
       const lx = -(width / 2 + 8.2);
+      // frame-05：中间罩棚下也是蓝座，每段中间有一条过道，不是一整块红座。
       for (let r = 0; r < 8; r++) {
-        const seat = new THREE.Mesh(
-          new THREE.BoxGeometry(1.25, 0.38, segLen * 0.96),
-          new THREE.MeshStandardMaterial({ color: isCenter ? 0xc0392b : 0x2f62a8, roughness: 0.85 })
-        );
         const sx = lx + r * 1.2;
-        const seatY = (isCenter ? 3.6 : 2.55) - r * 0.32;
-        seat.position.set(cx + sx * cos - lz * sin, Math.max(0.35, seatY), cz + sx * sin + lz * cos);
-        seat.rotation.y = -yaw;
-        seat.castShadow = true;
-        scene.add(seat);
+        const seatY = Math.max(0.35, 2.55 - r * 0.32);
+        for (const half of [-1, 1]) {
+          const seat = new THREE.Mesh(
+            new THREE.BoxGeometry(1.25, 0.38, segLen * 0.4),
+            new THREE.MeshStandardMaterial({ color: 0x2f62a8, roughness: 0.85 })
+          );
+          const lzSeat = lz + half * segLen * 0.26;
+          seat.position.set(cx + sx * cos - lzSeat * sin, seatY, cz + sx * sin + lzSeat * cos);
+          seat.rotation.y = -yaw;
+          seat.castShadow = true;
+          scene.add(seat);
+        }
       }
-      const backH = isCenter ? 6.4 : 3.1;
+      const aisle = new THREE.Mesh(
+        new THREE.BoxGeometry(8.6, 0.12, 1.15),
+        new THREE.MeshStandardMaterial({ color: 0xd5d8dc, roughness: 0.9 })
+      );
+      aisle.position.set(cx + (lx + 4.2) * cos - lz * sin, 0.42, cz + (lx + 4.2) * sin + lz * cos);
+      aisle.rotation.y = -yaw;
+      scene.add(aisle);
+      const backH = 3.1;
       const back = new THREE.Mesh(
         new THREE.BoxGeometry(0.45, backH, segLen * 0.96),
-        new THREE.MeshStandardMaterial({ color: isCenter ? 0x9b1c1c : 0x234e86, roughness: 0.8 })
+        new THREE.MeshStandardMaterial({ color: 0x234e86, roughness: 0.8 })
       );
       const bx = lx - 0.55;
-      back.position.set(cx + bx * cos - lz * sin, isCenter ? 3.5 : 1.7, cz + bx * sin + lz * cos);
+      back.position.set(cx + bx * cos - lz * sin, 1.7, cz + bx * sin + lz * cos);
       back.rotation.y = -yaw;
       back.castShadow = true;
       back.userData = { ...L, name: (L.name || '') + (isCenter ? ' · 主看台' : ' · 蓝色看台'), clickable: true };
