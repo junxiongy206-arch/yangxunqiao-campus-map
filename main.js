@@ -1257,8 +1257,8 @@ function addGymHall(b) {
   for (const side of [-1, 1]) {
     const u = side * (stairW * 0.5 + 3.1);
     placeBox(facade, u, 7.2, 0.28, 4.2, 0.35, 16.5, mat(0xc8c4ba, { roughness: 0.9 }));
-    placeBox(facade, u, 7.2, 0.72, 3.8, 0.55, 15.2, mat(0x7a3e42, { roughness: 1 }));
-    placeBox(facade, u, 7.6, 1.05, 3.2, 0.28, 8.4, mat(0xc6b15a, { roughness: 1 }));
+    placeBox(facade, u, 7.2, 0.72, 4.6, 0.7, 15.2, mat(0x5c2844, { roughness: 1 }));
+    placeBox(facade, u, 7.6, 1.15, 3.6, 0.32, 8.4, mat(0xc6d24a, { roughness: 1 }));
     placeBox(facade, u + side * 3.6, 8.4, 0.38, 2.4, 0.45, 14, mat(0x3d6e3a, { roughness: 1 }));
   }
   placeBox(facade, 0, 0.2, H * 0.5, len * 0.96, 0.55, 0.7, mat(0xe7e9eb, { roughness: 0.86 }));
@@ -1275,21 +1275,16 @@ function addGymHall(b) {
   for (const t of [0.28, 0.62]) {
     placeBox(facade, 0, 0.38, bandY + (t - 0.5) * bandH, len * 0.94, 0.1, 0.18, mullMat);
   }
-  const lowY = H * 0.28;
-  const lowGlass = glassMaterial(0x314e68);
-  for (let i = 0; i < 5; i++) {
-    placeBox(facade, (i - 2) * (len * 0.12), 0.62, H * 0.5, 1.1, 0.55, 0.42, mat(0xd8dce0, { roughness: 0.55 }));
+  // frame-04：挑檐下面是通长玻璃门面，中间有几樘门挺，不是一排小窗。
+  const lowY = H * 0.26;
+  const lowH = H * 0.28;
+  placeBox(facade, 0, 0.06, lowY, len * 0.9, lowH, 0.1, glassMaterial(0x314e68));
+  for (let i = 0; i < 8; i++) {
+    const u = ((i + 0.5) / 8 - 0.5) * len * 0.55;
+    placeBox(facade, u, 0.16, lowY, 0.1, lowH * 0.96, 0.14, mullMat);
   }
-  const lowN = 14;
-  for (let i = 0; i < lowN; i++) {
-    const u = ((i + 0.5) / lowN - 0.5) * len * 0.72;
-    placeBox(facade, u, 0.22, lowY, len * 0.72 / lowN * 0.62, H * 0.14, 0.12, lowGlass);
-  }
-
-  const finN = 6;
-  for (let i = 0; i < finN; i++) {
-    const u = len * 0.3 + i * (len * 0.025);
-    placeBox(facade, u, 0.4, H * 0.55, 0.28, H * 0.62, 0.45, mat(0xf0f1f2, { roughness: 0.7 }));
+  for (let i = 0; i < 4; i++) {
+    placeBox(facade, (i - 1.5) * (len * 0.1), 0.55, H * 0.5, 1.15, 0.48, 0.38, mat(0xd8dce0, { roughness: 0.55 }));
   }
 
   for (const e of ringEdges(b.footprint)) {
