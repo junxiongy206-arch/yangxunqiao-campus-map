@@ -696,7 +696,7 @@ function addFoldedRoof(ring, baseH, roof) {
   const bay = frame.len / bays;
   const pitch = ((Math.max(roof?.pitchDeg || 18, 20)) * Math.PI) / 180;
   const rise = Math.tan(pitch) * (bay / 2);
-  const topMat = pvMaterial(2, 2);
+  const topMat = pvMaterial(Math.max(6, Math.round(bay / 2.1)), Math.max(4, Math.round(frame.wid / 3.2)));
   const underMat = mat(0x9aa3a8, { roughness: 0.92, side: THREE.DoubleSide });
   const s0 = frame.minS - 0.85;
   const s1 = frame.maxS + 0.85;
@@ -834,41 +834,29 @@ function addEventTent(x, z, color) {
 
 function addAnnexMassing(b) {
   const H = b.height || 16.5;
-  const body = addExtruded(b.footprint, H, 0xd9dce0, b);
-  addPunchedFacade(b.footprint, H, b.levels || 4, { skipSouth: true, spacing: 2.7, ww: 0.55, wh: 0.7 });
+  // frame-03：下段深灰、上段浅灰，窗是点窗。屋顶光伏顺着折角铺开，中间留设备空档。
+  extrudeBetween(b.footprint, 0.05, H * 0.4, mat(0x4a5058, { roughness: 0.86 }), null);
+  const body = extrudeBetween(b.footprint, H * 0.4, H, mat(0xd5d8dc, { roughness: 0.84 }), b);
+  addPunchedFacade(b.footprint, H, b.levels || 4, { spacing: 3.1, ww: 1.15, wh: 1.25, color: 0x6d8ea4 });
   const south = southFacade(b.footprint);
-  const glassY = H * 0.62;
-  placeBox(south, 0, 0.35, glassY, Math.min(south.len * 0.72, 28), H * 0.34, 0.2, glassMaterial(0x2a455c));
-  for (let i = 0; i < 8; i++) {
-    const along = (i - 3.5) * (Math.min(south.len * 0.72, 28) / 8);
-    placeBox(south, along, 0.55, glassY, 0.12, H * 0.32, 0.28, mat(0xd5d8dc, { metalness: 0.3 }));
-  }
-  for (let s = 0; s < 12; s++) {
+  for (let s = 0; s < 6; s++) {
     placeBox(
       south,
       0,
-      0.55 + s * 0.82,
-      0.2 + s * 0.18,
-      Math.min(22, south.len * 0.55),
-      0.24,
-      0.95,
+      0.7 + s * 0.7,
+      0.16 + s * 0.16,
+      Math.min(12, south.len * 0.34),
+      0.18,
+      0.7,
       mat(0xe4e6e2, { roughness: 0.88 })
     );
   }
+  for (const e of ringEdges(b.footprint)) {
+    if (e.len < 14) continue;
+    placeBox(e, 0, 0.85, 0.42, e.len * 0.9, 0.65, 0.85, mat(0x8a2430, { roughness: 1 }));
+  }
+  addFlatPv(b.footprint, H, { pv: true, pvCoverage: 0.62 });
   const c = ringBounds(b.footprint);
-  const brown = new THREE.Mesh(
-    new THREE.BoxGeometry(c.w * 0.42, 0.16, c.d * 0.36),
-    mat(0x8d6a42, { roughness: 0.82 })
-  );
-  brown.position.set(c.cx - c.w * 0.12, H + 0.2, c.cz - c.d * 0.12);
-  brown.castShadow = true;
-  scene.add(brown);
-  const pv = new THREE.Mesh(
-    new THREE.BoxGeometry(c.w * 0.72, 0.1, c.d * 0.62),
-    pvMaterial(8, 5)
-  );
-  pv.position.set(c.cx + c.w * 0.06, H + 0.22, c.cz + c.d * 0.08);
-  scene.add(pv);
   const unitMat = mat(0x9aa3ab, { metalness: 0.25, roughness: 0.55 });
   const fanMat = mat(0x2c3136);
   for (let i = 0; i < 12; i++) {
@@ -889,7 +877,9 @@ function addPitchedRoof(ring, baseH, roof) {
   const frame = planFrame(ring);
   const pitch = ((roof.pitchDeg || 16) * Math.PI) / 180;
   const rise = Math.tan(pitch) * (frame.wid / 2);
-  const topMat = roof?.pv ? pvMaterial(4, 2) : mat(0x5c656e, { roughness: 0.75, side: THREE.DoubleSide });
+  const topMat = roof?.pv
+    ? pvMaterial(Math.max(8, Math.round(frame.len / 4)), Math.max(3, Math.round(frame.wid / 5)))
+    : mat(0x5c656e, { roughness: 0.75, side: THREE.DoubleSide });
   const underMat = mat(0xc5c9cc, { roughness: 0.9, side: THREE.DoubleSide });
   const l0 = frame.minL - 0.55;
   const l1 = frame.maxL + 0.55;
@@ -911,13 +901,36 @@ function addPitchedRoof(ring, baseH, roof) {
 
 function addFlatPv(ring, baseH, roof) {
   if (!roof?.pv) return;
-  const scaled = scaleRing(ring, Math.sqrt(Math.min(0.92, roof.pvCoverage ?? 0.45)));
-  const geo = new THREE.ShapeGeometry(shapeFromRing(scaled));
-  geo.rotateX(-Math.PI / 2);
-  const mesh = new THREE.Mesh(geo, pvMaterial(8, 6));
-  mesh.position.y = baseH + 0.18;
-  mesh.receiveShadow = true;
-  scene.add(mesh);
+  const frame = planFrame(ring);
+  const cover = roof.pvCoverage ?? 0.55;
+  const inset = 1.2;
+  const cols = Math.max(2, Math.round((frame.len - inset * 2) / 3.6));
+  const rows = Math.max(2, Math.round((frame.wid - inset * 2) / 2.3));
+  const panel = new THREE.BoxGeometry(
+    Math.min(3.3, (frame.len - inset * 2) / cols * 0.86),
+    0.08,
+    Math.min(1.8, (frame.wid - inset * 2) / rows * 0.78)
+  );
+  const skin = pvMaterial(1, 1);
+  const yaw = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(
+    new THREE.Vector3(frame.long[0], 0, frame.long[1]),
+    new THREE.Vector3(0, 1, 0),
+    new THREE.Vector3(frame.short[0], 0, frame.short[1])
+  ));
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (cover < 0.85 && c >= Math.floor(cols * 0.4) && c < Math.ceil(cols * 0.6) && r >= Math.floor(rows * 0.32) && r < Math.ceil(rows * 0.62)) continue;
+      const l = frame.minL + inset + (c + 0.5) * (frame.len - inset * 2) / cols;
+      const s = frame.minS + inset + (r + 0.5) * (frame.wid - inset * 2) / rows;
+      const p = framePoint(frame, l, s, baseH + 0.16);
+      if (!pointInRing(p.x, p.z, ring)) continue;
+      const mesh = new THREE.Mesh(panel, skin);
+      mesh.position.copy(p);
+      mesh.quaternion.copy(yaw);
+      mesh.castShadow = true;
+      scene.add(mesh);
+    }
+  }
 }
 
 function makeTextTexture(text, opts = {}) {
@@ -1211,18 +1224,21 @@ function addGymHall(b) {
 
   const bandH = H * 0.34;
   const bandY = H * 0.68;
-  placeBox(facade, 0, 0.28, bandY, len * 0.82, bandH, 0.16, glassMaterial(0x3e7590));
+  placeBox(facade, 0, 0.28, bandY, len * 0.94, bandH, 0.16, glassMaterial(0x3e7590));
   const mullN = Math.max(10, Math.round(len / 4.8));
   const mullMat = mat(0xe7e4dc, { metalness: 0.12, roughness: 0.45 });
   for (let i = 0; i < mullN; i++) {
-    const u = ((i + 0.5) / mullN - 0.5) * len * 0.8;
+    const u = ((i + 0.5) / mullN - 0.5) * len * 0.92;
     placeBox(facade, u, 0.4, bandY, 0.1, bandH * 0.96, 0.2, mullMat);
   }
   for (const t of [0.28, 0.62]) {
-    placeBox(facade, 0, 0.38, bandY + (t - 0.5) * bandH, len * 0.82, 0.1, 0.18, mullMat);
+    placeBox(facade, 0, 0.38, bandY + (t - 0.5) * bandH, len * 0.94, 0.1, 0.18, mullMat);
   }
   const lowY = H * 0.28;
   const lowGlass = glassMaterial(0x314e68);
+  for (let i = 0; i < 5; i++) {
+    placeBox(facade, (i - 2) * (len * 0.12), 0.62, H * 0.5, 1.1, 0.55, 0.42, mat(0xd8dce0, { roughness: 0.55 }));
+  }
   const lowN = 14;
   for (let i = 0; i < lowN; i++) {
     const u = ((i + 0.5) / lowN - 0.5) * len * 0.72;
