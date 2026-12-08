@@ -143,6 +143,49 @@ function addLakeBoardwalk(ring) {
   }
 }
 
+function addFrame03Canopies() {
+  // frame-03：折角楼和图书馆之间的空档里，沿水面一侧有一串白色尖顶罩棚。弯度和跨数按静帧估。
+  const spine = [
+    [40.5, -76],
+    [38.2, -86],
+    [36.4, -96],
+    [35.6, -106],
+    [36.8, -116],
+  ];
+  const white = mat(0xf7f8fa, { roughness: 0.4, metalness: 0.05, side: THREE.DoubleSide });
+  const postMat = mat(0xd5d8dc, { metalness: 0.3 });
+  const y0 = 3.05;
+  const rise = 1.25;
+  const half = 2.8;
+  const corner = (px, pz, y, nx, nz, side) => new THREE.Vector3(px + nx * side * half, y, pz + nz * side * half);
+  for (let i = 0; i < spine.length - 1; i++) {
+    const [x0, z0] = spine[i];
+    const [x1, z1] = spine[i + 1];
+    const dx = x1 - x0;
+    const dz = z1 - z0;
+    const len = Math.hypot(dx, dz) || 1;
+    const nx = -dz / len;
+    const nz = dx / len;
+    const midX = (x0 + x1) / 2;
+    const midZ = (z0 + z1) / 2;
+    addQuad([
+      corner(x0, z0, y0, nx, nz, -1), corner(x0, z0, y0, nx, nz, 1),
+      corner(midX, midZ, y0 + rise, nx, nz, 1), corner(midX, midZ, y0 + rise, nx, nz, -1),
+    ], white);
+    addQuad([
+      corner(midX, midZ, y0 + rise, nx, nz, -1), corner(midX, midZ, y0 + rise, nx, nz, 1),
+      corner(x1, z1, y0, nx, nz, 1), corner(x1, z1, y0, nx, nz, -1),
+    ], white);
+  }
+  for (const [px, pz] of spine) {
+    for (const side of [-1, 1]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, y0, 6), postMat);
+      post.position.set(px + side * 1.7, y0 / 2, pz);
+      scene.add(post);
+    }
+  }
+}
+
 function addFlat(ring, y, color, meta, opacity = 1) {
   if (!ring || ring.length < 3) return null;
   const shape = shapeFromRing(ring);
@@ -2718,6 +2761,7 @@ async function boot() {
       }
       if (w.name === '越湖') addLakeBoardwalk(w.footprint);
     }
+    addFrame03Canopies();
 
     for (const p of data.leisure || []) {
       const kind = p.render?.kind;
