@@ -996,9 +996,9 @@
     },
     {
       "id": "978955524",
-      "name": "宿舍园区建筑（未具名）",
-      "nameStatus": "区域已知/单栋未核对",
-      "desc": "位于生活区（西北）。公开资料：朝花园、采薇园、百草园、滋卉园四栋宿舍均六层，但OSM无楼名，本图不把具体园名绑到单栋轮廓。",
+      "name": "茂林园3",
+      "nameStatus": "百度地图「浙江树人学院(杨汛桥校区)-茂林园3号楼」落在这一栋轮廓里。点选用这四个字。",
+      "desc": "西北生活区三栋同尺度东西向宿舍里最北的一栋。百度茂林园3号楼的点在轮廓内，相邻轮廓在 30 米以外。2026-12-09 地面照片里的茂林园1、茂林园2在它南侧。山墙按照片做成浅色方砖和竖向园名。",
       "zone": "学生生活区",
       "levels": 6,
       "levelsStatus": "由航拍清点、非图纸（公开亦称六层）",
@@ -1036,18 +1036,19 @@
       ],
       "sources": [
         "https://www.openstreetmap.org/way/978955524",
-        "http://mp.weixin.qq.com/s/h0jsIrD8mlP1PwyxceaJtg"
+        "http://mp.weixin.qq.com/s/h0jsIrD8mlP1PwyxceaJtg",
+        "https://sdhq.zjsru.edu.cn/info/1096/9298.htm"
       ],
       "osmTags": {
         "building": "university"
       },
-      "massing": "dorm_gallery",
+      "massing": "garden_dorm",
       "roof": {
         "type": "flat",
         "pv": true,
         "pvCoverage": 0.35
       },
-      "aerialNote": "外廊/阳台重复；部分屋顶光伏。2025 校园地图上的宿舍园名没有绑到这一栋。"
+      "aerialNote": "2026-12-09 地面照片：浅色方砖山墙、竖向园名、砖角塔、长边阳台外廊。只加在对上的这一栋。"
     },
     {
       "id": "978955539",
@@ -1114,9 +1115,9 @@
     },
     {
       "id": "978955533",
-      "name": "宿舍园区建筑（未具名）",
-      "nameStatus": "区域已知/单栋未核对",
-      "desc": "位于生活区（西北）。公开资料：朝花园、采薇园、百草园、滋卉园四栋宿舍均六层，但OSM无楼名，本图不把具体园名绑到单栋轮廓。",
+      "name": "百草园1",
+      "nameStatus": "百度地图「浙江树人大学杨汛桥校区百草园-1号楼」落在这一栋轮廓外约 1 米。点选用这四个字。",
+      "desc": "西北生活区东南侧的一栋宿舍。百度百草园-1号楼的点贴着这条轮廓，下一条轮廓大约 19 米以外。2026-12-09 地面照片：浅色方砖山墙上竖向「百草园1」，长边是阳台外廊，和西侧店铺共用一部室外楼梯。",
       "zone": "学生生活区",
       "levels": 6,
       "levelsStatus": "由航拍清点、非图纸（公开亦称六层）",
@@ -1154,18 +1155,19 @@
       ],
       "sources": [
         "https://www.openstreetmap.org/way/978955533",
-        "http://mp.weixin.qq.com/s/h0jsIrD8mlP1PwyxceaJtg"
+        "http://mp.weixin.qq.com/s/h0jsIrD8mlP1PwyxceaJtg",
+        "https://sdhq.zjsru.edu.cn/info/1096/9298.htm"
       ],
       "osmTags": {
         "building": "university"
       },
-      "massing": "dorm_gallery",
+      "massing": "garden_dorm",
       "roof": {
         "type": "flat",
         "pv": true,
         "pvCoverage": 0.35
       },
-      "aerialNote": "外廊/阳台重复；部分屋顶光伏。2025 校园地图上的宿舍园名没有绑到这一栋。"
+      "aerialNote": "2026-12-09 地面照片：浅色方砖山墙、竖向园名、砖角塔、长边阳台外廊。只加在对上的这一栋。"
     },
     {
       "id": "978955552",
@@ -1224,13 +1226,13 @@
     },
     {
       "id": "978955521",
-      "name": "宿舍园区建筑（未具名）",
-      "nameStatus": "区域已知/单栋未核对",
-      "desc": "位于生活区（西北）。公开资料：朝花园、采薇园、百草园、滋卉园四栋宿舍均六层，但OSM无楼名，本图不把具体园名绑到单栋轮廓。",
+      "name": "7-ELEVEN",
+      "nameStatus": "百度地图「古茗(柯桥树人校内店)」落在这一栋轮廓里。点选用 7-ELEVEN。同一排还有鲜多多水果、印象校联教育超市和古茗。",
+      "desc": "百草园1西侧的店铺排。2026-12-09 地面照片底层是鲜多多水果、7-ELEVEN、印象校联教育超市、Good me 古茗，上面是折砖和柱廊，右侧室外楼梯通向百草园1。后勤处生活地图把 7-ELEVEN 和印象校联指到百草园旁的生活服务中心，不指西侧食堂。2018 年生活服务中心招标附图底层约 1367 平方米、二层敞开外廊。不是西侧低层大屋 978955552。",
       "zone": "学生生活区",
-      "levels": 6,
-      "levelsStatus": "由航拍清点、非图纸（公开亦称六层）",
-      "height": 19.8,
+      "levels": 2,
+      "levelsStatus": "2026-12-09 地面照片和 2018 年生活服务中心楼层图都是两层。先前和宿舍写在一起的六层不适用这一栋。",
+      "height": 9.2,
       "area_m2": 1405.0,
       "center": [
         -208.38,
@@ -1280,18 +1282,20 @@
       ],
       "sources": [
         "https://www.openstreetmap.org/way/978955521",
-        "http://mp.weixin.qq.com/s/h0jsIrD8mlP1PwyxceaJtg"
+        "http://mp.weixin.qq.com/s/h0jsIrD8mlP1PwyxceaJtg",
+        "https://sdhq.zjsru.edu.cn/info/1096/9298.htm",
+        "https://www.zjsru.edu.cn/info/1143/1460.htm"
       ],
       "osmTags": {
         "building": "university"
       },
-      "massing": "dorm_gallery",
+      "massing": "shop_row",
       "roof": {
-        "type": "flat",
-        "pv": true,
-        "pvCoverage": 0.35
+        "type": "folded_pitch",
+        "pitchDeg": 18,
+        "pv": false
       },
-      "aerialNote": "外廊/阳台重复；部分屋顶光伏。2025 校园地图上的宿舍园名没有绑到这一栋。"
+      "aerialNote": "2026-12-09 地面照片：折砖墙、底层店铺、二层柱廊、通向百草园1的室外楼梯。"
     },
     {
       "id": "978955538",
@@ -1342,9 +1346,9 @@
     },
     {
       "id": "978955523",
-      "name": "宿舍园区建筑（未具名）",
-      "nameStatus": "区域已知/单栋未核对",
-      "desc": "位于生活区（西北）。公开资料：朝花园、采薇园、百草园、滋卉园四栋宿舍均六层，但OSM无楼名，本图不把具体园名绑到单栋轮廓。",
+      "name": "茂林园2",
+      "nameStatus": "茂林园3号楼的点在北侧同尺度的 978955524 上。从东侧路往西看，这一栋在中间、照片右侧。点选用这四个字。",
+      "desc": "西北生活区三栋同尺度东西向宿舍的中间一栋。2026-12-09 地面照片右栋山墙是「茂林园2」，和南侧茂林园1之间是曲屋顶玻璃亭。百度没有单独的茂林园2号楼点。",
       "zone": "学生生活区",
       "levels": 6,
       "levelsStatus": "由航拍清点、非图纸（公开亦称六层）",
@@ -1382,18 +1386,19 @@
       ],
       "sources": [
         "https://www.openstreetmap.org/way/978955523",
-        "http://mp.weixin.qq.com/s/h0jsIrD8mlP1PwyxceaJtg"
+        "http://mp.weixin.qq.com/s/h0jsIrD8mlP1PwyxceaJtg",
+        "https://sdhq.zjsru.edu.cn/info/1096/9298.htm"
       ],
       "osmTags": {
         "building": "university"
       },
-      "massing": "dorm_gallery",
+      "massing": "garden_dorm",
       "roof": {
         "type": "flat",
         "pv": true,
         "pvCoverage": 0.35
       },
-      "aerialNote": "外廊/阳台重复；部分屋顶光伏。2025 校园地图上的宿舍园名没有绑到这一栋。"
+      "aerialNote": "2026-12-09 地面照片：浅色方砖山墙、竖向园名、砖角塔、长边阳台外廊。只加在对上的这一栋。"
     },
     {
       "id": "978955545",
@@ -1503,9 +1508,9 @@
     },
     {
       "id": "978955522",
-      "name": "宿舍园区建筑（未具名）",
-      "nameStatus": "区域已知/单栋未核对",
-      "desc": "位于生活区（西北）。公开资料：朝花园、采薇园、百草园、滋卉园四栋宿舍均六层，但OSM无楼名，本图不把具体园名绑到单栋轮廓。",
+      "name": "茂林园1",
+      "nameStatus": "茂林园3号楼的点在北侧同尺度的 978955524 上。从东侧路往西看，这一栋在南侧、照片左侧。点选用这四个字。",
+      "desc": "西北生活区三栋同尺度东西向宿舍里最南的一栋。2026-12-09 地面照片左栋山墙是「茂林园1」。和北侧茂林园2之间的空地里加了曲屋顶玻璃亭，那座亭不是 OSM 轮廓。百度没有单独的茂林园1号楼点。",
       "zone": "学生生活区",
       "levels": 6,
       "levelsStatus": "由航拍清点、非图纸（公开亦称六层）",
@@ -1543,18 +1548,19 @@
       ],
       "sources": [
         "https://www.openstreetmap.org/way/978955522",
-        "http://mp.weixin.qq.com/s/h0jsIrD8mlP1PwyxceaJtg"
+        "http://mp.weixin.qq.com/s/h0jsIrD8mlP1PwyxceaJtg",
+        "https://sdhq.zjsru.edu.cn/info/1096/9298.htm"
       ],
       "osmTags": {
         "building": "university"
       },
-      "massing": "dorm_gallery",
+      "massing": "garden_dorm",
       "roof": {
         "type": "flat",
         "pv": true,
         "pvCoverage": 0.35
       },
-      "aerialNote": "外廊/阳台重复；部分屋顶光伏。2025 校园地图上的宿舍园名没有绑到这一栋。"
+      "aerialNote": "2026-12-09 地面照片：浅色方砖山墙、竖向园名、砖角塔、长边阳台外廊。只加在对上的这一栋。"
     },
     {
       "id": "978955548",

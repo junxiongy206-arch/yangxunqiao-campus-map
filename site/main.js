@@ -1873,6 +1873,168 @@ function addMembraneArch(b) {
 }
 
 /** Dorm: extruded body + balcony ledge strips. */
+function makeVerticalLabel(text) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 1024;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#e7e0d2';
+  ctx.fillRect(0, 0, 256, 1024);
+  ctx.fillStyle = '#243040';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold 132px "WenQuanYi Micro Hei", "Droid Sans Fallback", sans-serif';
+  const chars = Array.from(text);
+  const step = 860 / Math.max(chars.length, 1);
+  chars.forEach((ch, i) => {
+    ctx.fillText(ch, 128, 82 + step * (i + 0.5));
+  });
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function addGardenDorm(b) {
+  addDormMassing(b);
+  const tile = mat(0xe4d9c6, { roughness: 0.82 });
+  const ends = ringEdges(b.footprint).slice().sort((a, c) => a.len - c.len).slice(0, 2);
+  for (const e of ends) {
+    if (e.len > 28) continue;
+    placeBox(e, 0, 0.08, b.height / 2, Math.max(4, e.len - 2.6), b.height * 0.98, 0.1, tile);
+    const sign = new THREE.MeshStandardMaterial({ map: makeVerticalLabel(b.name), roughness: 0.62 });
+    const plate = placeBox(e, e.len * 0.2, 0.2, b.height * 0.58, 1.15, Math.min(8.2, b.height * 0.44), 0.06, sign);
+    plate.userData = b;
+    pickables.push(plate);
+  }
+  const brick = mat(0x6a4638, { roughness: 0.88 });
+  for (const [x, z] of ringOpen(b.footprint)) {
+    const tower = new THREE.Mesh(new THREE.BoxGeometry(2.7, b.height + 0.3, 2.7), brick);
+    tower.position.set(x, (b.height + 0.3) / 2, z);
+    tower.castShadow = true;
+    tower.userData = b;
+    scene.add(tower);
+    pickables.push(tower);
+  }
+}
+
+function addShopRow(b) {
+  const H = b.height || 9.2;
+  const brick = mat(0x8a5a3c, { roughness: 0.86 });
+  const slab = mat(0xcfc3b2, { roughness: 0.8 });
+  const glass = mat(0x8eb4c4, { roughness: 0.22, metalness: 0.12, transparent: true, opacity: 0.72 });
+  addExtruded(b.footprint, H, 0x8a5a3c, b);
+  const fronts = ringEdges(b.footprint).filter((e) => e.len > 14 && (e.nz > 0.2 || e.nx > 0.15));
+  const faces = fronts.length ? fronts : ringEdges(b.footprint).slice().sort((a, c) => c.len - a.len).slice(0, 1);
+  const shopNames = ['鲜多多水果', '7-ELEVEN', '古茗'];
+  for (const e of faces) {
+    placeBox(e, 0, 1.25, H * 0.64, e.len * 0.92, 0.16, 2.15, slab);
+    const cols = Math.max(3, Math.round(e.len / 4.4));
+    for (let i = 0; i < cols; i++) {
+      const along = (i / (cols - 1) - 0.5) * e.len * 0.88;
+      placeBox(e, along, 1.25, H * 0.34, 0.36, H * 0.52, 0.36, brick);
+    }
+    const shops = Math.min(shopNames.length, Math.max(2, Math.round(e.len / 9)));
+    for (let i = 0; i < shops; i++) {
+      const along = ((i + 0.5) / shops - 0.5) * e.len * 0.8;
+      placeBox(e, along, 0.1, 1.65, Math.min(4.2, (e.len / shops) * 0.62), 2.35, 0.06, glass);
+      const sign = new THREE.MeshStandardMaterial({
+        map: makeTextTexture(shopNames[i % shopNames.length], {
+          w: 512,
+          h: 160,
+          color: '#1c1c1c',
+          bg: '#f6f3ec',
+          font: 'bold 52px "WenQuanYi Micro Hei", "Droid Sans Fallback", sans-serif',
+        }),
+        roughness: 0.6,
+      });
+      const plate = placeBox(e, along, 0.18, 3.25, Math.min(4.6, (e.len / shops) * 0.7), 0.52, 0.05, sign);
+      plate.userData = b;
+      pickables.push(plate);
+    }
+    placeBox(e, 0, 0.15, H + 0.55, e.len * 0.96, 0.9, 0.55, brick);
+  }
+  const target = { x: -147.71, z: -332.41 };
+  let stairEdge = faces[0];
+  let best = Infinity;
+  for (const e of ringEdges(b.footprint)) {
+    const d = Math.hypot(e.mx - target.x, e.mz - target.z);
+    if (d < best) {
+      best = d;
+      stairEdge = e;
+    }
+  }
+  const stepMat = mat(0xd5d0c6, { roughness: 0.9 });
+  const railMat = mat(0x9aa3aa, { metalness: 0.35, roughness: 0.45 });
+  const steps = 9;
+  for (let i = 0; i < steps; i++) {
+    const along = -stairEdge.len * 0.28;
+    const outset = 1.4 + i * 0.85;
+    const step = placeBox(stairEdge, along, outset, 0.28 + i * 0.48, 3.4, 0.28, 0.9, stepMat);
+    step.userData = b;
+    pickables.push(step);
+    if (i === steps - 1) {
+      placeBox(stairEdge, along, outset, 0.5 + i * 0.48, 0.08, 1.05, 3.5, railMat);
+    }
+  }
+}
+
+function addMingzhePavilion() {
+  // Between 茂林园1 (978955522) and 茂林园2 (978955523). Not an OSM way.
+  const x = -268;
+  const z = -282.2;
+  const meta = {
+    name: '明哲书院',
+    clickable: true,
+    nameStatus: '曲屋顶玻璃亭，没有 OSM 轮廓',
+    desc: '2026-12-09 地面照片里，茂林园1与茂林园2之间的曲屋顶玻璃亭。立牌读作明哲书院。落在这两栋既有轮廓之间的空地里，不是新的 OSM way。',
+    sources: ['https://sdhq.zjsru.edu.cn/info/1096/9298.htm'],
+  };
+  const glass = mat(0xb7d0dc, { roughness: 0.16, metalness: 0.1, transparent: true, opacity: 0.62 });
+  const pier = mat(0x4e463f, { roughness: 0.7 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(10.5, 4.1, 15.5), glass);
+  body.position.set(x, 2.15, z);
+  body.userData = meta;
+  body.castShadow = true;
+  scene.add(body);
+  pickables.push(body);
+  for (const sx of [-4.6, 4.6]) {
+    for (const sz of [-6.8, 6.8]) {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 4.2, 8), pier);
+      col.position.set(x + sx, 2.1, z + sz);
+      col.userData = meta;
+      scene.add(col);
+      pickables.push(col);
+    }
+  }
+  const roofMat = mat(0x3c3834, { roughness: 0.5, side: THREE.DoubleSide });
+  const segs = 10;
+  const span = 17;
+  const depth = 12.4;
+  for (let i = 0; i < segs; i++) {
+    const t0 = i / segs;
+    const t1 = (i + 1) / segs;
+    const z0 = z - span / 2 + t0 * span;
+    const z1 = z - span / 2 + t1 * span;
+    const y0 = 4.35 + Math.sin(t0 * Math.PI) * 1.85;
+    const y1 = 4.35 + Math.sin(t1 * Math.PI) * 1.85;
+    addQuad([
+      new THREE.Vector3(x - depth / 2, y0, z0),
+      new THREE.Vector3(x + depth / 2, y0, z0),
+      new THREE.Vector3(x + depth / 2, y1, z1),
+      new THREE.Vector3(x - depth / 2, y1, z1),
+    ], roofMat);
+  }
+  const plaque = new THREE.Mesh(
+    new THREE.BoxGeometry(0.1, 2.5, 0.72),
+    new THREE.MeshStandardMaterial({ map: makeVerticalLabel('明哲书院'), roughness: 0.55 })
+  );
+  plaque.position.set(x + depth / 2 + 0.15, 2.4, z - 3.2);
+  plaque.userData = meta;
+  scene.add(plaque);
+  pickables.push(plaque);
+}
+
 function addDormMassing(b) {
   const color = 0xc8b7a0;
   const mesh = addExtruded(b.footprint, b.height, color, b);
@@ -2840,6 +3002,14 @@ async function boot() {
         addShangdeNeighbor(b);
         continue;
       }
+      if (b.massing === 'garden_dorm') {
+        addGardenDorm(b);
+        continue;
+      }
+      if (b.massing === 'shop_row') {
+        addShopRow(b);
+        continue;
+      }
       if (b.massing === 'dorm_gallery' || (b.name || '').includes('宿舍')) {
         addDormMassing({ ...b });
         continue;
@@ -2869,6 +3039,8 @@ async function boot() {
       }
       void mesh;
     }
+
+    addMingzhePavilion();
 
     for (const lm of data.landmarks || []) {
       const [x, z] = lm.center;
