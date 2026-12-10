@@ -1665,6 +1665,28 @@ function addPunchedRow(edge, y, fh, bay) {
   }
 }
 
+async function addBakedGlb(url, meta) {
+  const gltf = await new GLTFLoader().loadAsync(url);
+  gltf.scene.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = true;
+    o.receiveShadow = true;
+    if (Array.isArray(o.material)) o.material = o.material.map((m) => m.clone());
+    else if (o.material) o.material = o.material.clone();
+    o.userData = meta;
+    pickables.push(o);
+  });
+  scene.add(gltf.scene);
+}
+
+const NW_GLB = {
+  '978955521': './models/shop_row.glb',
+  '978955533': './models/baicaoyuan1.glb',
+  '978955522': './models/maolin1.glb',
+  '978955523': './models/maolin2.glb',
+  '978955524': './models/maolin3.glb',
+};
+
 async function addShangde3(b) {
   const ring = b.footprint;
   const edges = ringEdges(ring);
@@ -1926,6 +1948,7 @@ function squareTileTexture() {
   return tex;
 }
 
+// 百草园1、茂林园1/2/3 已改由 models/*.glb 加载。不要再调用，否则会和网格叠在一起。
 function addGardenDorm(b) {
   addDormMassing(b);
   const tile = new THREE.MeshStandardMaterial({ map: squareTileTexture(), roughness: 0.84, color: 0xffffff });
@@ -2005,6 +2028,7 @@ function addBrickFoldedRoof(ring, baseH) {
   }
 }
 
+// 7-ELEVEN 店铺排已改由 models/shop_row.glb 加载。不要再调用。
 function addShopRow(b) {
   const H = b.height || 9.2;
   const brick = mat(0x8a5a3c, { roughness: 0.86 });
@@ -2058,10 +2082,8 @@ function addShopRow(b) {
   placeBox(front, toRight * (front.len * 0.36), 1.6 + (steps - 1) * 0.72, 0.4 + (steps - 1) * 0.42, 0.08, 1.05, 3.6, railMat);
 }
 
-function addMingdePavilion() {
+async function addMingdePavilion() {
   // Between 茂林园1 (978955522) and 茂林园2 (978955523). Not an OSM way.
-  const x = -268;
-  const z = -282.2;
   const meta = {
     name: '明德书院',
     clickable: true,
@@ -2069,49 +2091,7 @@ function addMingdePavilion() {
     desc: '2026-12-09 地面照片里，茂林园1与茂林园2之间的曲屋顶玻璃亭。门前立牌是明德书院，紫色横幅是「愿你在明哲」，两行字不一样。亭落在这两栋既有轮廓之间的空地里，不是新的 OSM way。',
     sources: ['https://sdhq.zjsru.edu.cn/info/1096/9298.htm'],
   };
-  const glass = mat(0xb7d0dc, { roughness: 0.16, metalness: 0.1, transparent: true, opacity: 0.62 });
-  const pier = mat(0x4e463f, { roughness: 0.7 });
-  const body = new THREE.Mesh(new THREE.BoxGeometry(10.5, 4.1, 15.5), glass);
-  body.position.set(x, 2.15, z);
-  body.userData = meta;
-  body.castShadow = true;
-  scene.add(body);
-  pickables.push(body);
-  for (const sx of [-4.6, 4.6]) {
-    for (const sz of [-6.8, 6.8]) {
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 4.2, 8), pier);
-      col.position.set(x + sx, 2.1, z + sz);
-      col.userData = meta;
-      scene.add(col);
-      pickables.push(col);
-    }
-  }
-  const roofMat = mat(0x3c3834, { roughness: 0.5, side: THREE.DoubleSide });
-  const segs = 10;
-  const span = 17;
-  const depth = 12.4;
-  for (let i = 0; i < segs; i++) {
-    const t0 = i / segs;
-    const t1 = (i + 1) / segs;
-    const z0 = z - span / 2 + t0 * span;
-    const z1 = z - span / 2 + t1 * span;
-    const y0 = 4.35 + Math.sin(t0 * Math.PI) * 1.85;
-    const y1 = 4.35 + Math.sin(t1 * Math.PI) * 1.85;
-    addQuad([
-      new THREE.Vector3(x - depth / 2, y0, z0),
-      new THREE.Vector3(x + depth / 2, y0, z0),
-      new THREE.Vector3(x + depth / 2, y1, z1),
-      new THREE.Vector3(x - depth / 2, y1, z1),
-    ], roofMat);
-  }
-  const plaque = new THREE.Mesh(
-    new THREE.BoxGeometry(0.1, 2.5, 0.72),
-    new THREE.MeshStandardMaterial({ map: makeVerticalLabel('明德书院'), roughness: 0.55 })
-  );
-  plaque.position.set(x + depth / 2 + 0.15, 2.4, z - 3.2);
-  plaque.userData = meta;
-  scene.add(plaque);
-  pickables.push(plaque);
+  await addBakedGlb('./models/mingde.glb', meta);
 }
 
 function addDormMassing(b) {
@@ -3081,12 +3061,8 @@ async function boot() {
         addShangdeNeighbor(b);
         continue;
       }
-      if (b.massing === 'garden_dorm') {
-        addGardenDorm(b);
-        continue;
-      }
-      if (b.massing === 'shop_row') {
-        addShopRow(b);
+      if (b.massing === 'garden_dorm' || b.massing === 'shop_row') {
+        await addBakedGlb(NW_GLB[b.id], b);
         continue;
       }
       if (b.massing === 'dorm_gallery' || (b.name || '').includes('宿舍')) {
@@ -3119,7 +3095,7 @@ async function boot() {
       void mesh;
     }
 
-    addMingdePavilion();
+    await addMingdePavilion();
 
     for (const lm of data.landmarks || []) {
       const [x, z] = lm.center;
@@ -3184,6 +3160,9 @@ async function boot() {
       gateLow: [-18, 3.2, 362, -18, 2.2, 328],
       roofs: [-230, 55, 200, -340, 16, 80],
       annex: [28, 22, -48, 68, 8, -92],
+      nwShop: [-172, 1.75, -336, -205, 4.8, -318],
+      nwBaicao: [-186, 1.75, -308, -155, 8.2, -326],
+      nwMaolin: [-205, 1.7, -262, -278, 8, -286],
     };
     if (view && views[view]) {
       const [x,y,z,lx,ly,lz] = views[view];
