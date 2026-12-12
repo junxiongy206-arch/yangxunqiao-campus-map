@@ -325,6 +325,30 @@ def vault_roof(pts, h, rise):
         bmesh.ops.reverse_faces(mesh, faces=faces)
 
 
+def pitch_skin(pts, h, rise, n=4):
+    """分缝和光伏贴在坡面上，高度跟 pitched_roof 同一条折线，不悬在檐口上。"""
+    ux, uz, vx, vz, u0, u1, v0, v1 = obb(pts)
+
+    def hh_at(t):
+        dist = abs(t - 0.5) * 2.0
+        return (h + rise) * (1.0 - dist) + (h + 0.2) * dist
+
+    steps = 12
+    for i in range(n + 1):
+        u = u0 + (u1 - u0) * i / max(n, 1)
+        for j in range(steps):
+            t = (j + 0.5) / steps
+            v = v0 + (v1 - v0) * t
+            x, z = xz(u, v, ux, uz, vx, vz)
+            put("coping", x, z, hh_at(t) + 0.05, vx, vz, ux, uz, (v1 - v0) / steps * 0.9, 0.14, 0.07)
+    for i in range(6):
+        u = u0 + (u1 - u0) * (i + 0.5) / 6
+        for t in (0.28, 0.72):
+            v = v0 + (v1 - v0) * t
+            x, z = xz(u, v, ux, uz, vx, vz)
+            put("pv", x, z, hh_at(t) + 0.04, ux, uz, vx, vz, (u1 - u0) / 6 * 0.62, (v1 - v0) * 0.1, 0.04)
+
+
 def roof_seams(pts, h, n=4):
     ux, uz, vx, vz, u0, u1, v0, v1 = obb(pts)
     for i in range(n + 1):
@@ -360,14 +384,19 @@ def low_gallery(b):
     fh = h / floors
     body(pts, h - 0.45, "wall")
     parapet(pts, h - 0.15)
-    # 只在最长的一侧做外廊。哪一侧没有近景，是估测。
     edges = edges_of(pts)
-    longest = max(edges, key=lambda e: e["L"])
-    gallery_one(longest, floors, fh)
-    for e in edges:
-        if e is longest:
-            continue
-        end_facade(e, floors, fh)
+    if b["id"] == "978955552":
+        # 原来只在最长一边做栏杆，东南侧看着像悬在半面平墙上。四边都加阳台板，栏杆落在板上。没有近景，是估测。
+        for e in edges:
+            gallery_one(e, floors, fh, deep=True)
+    else:
+        # 只在最长的一侧做外廊。哪一侧没有近景，是估测。
+        longest = max(edges, key=lambda e: e["L"])
+        gallery_one(longest, floors, fh)
+        for e in edges:
+            if e is longest:
+                continue
+            end_facade(e, floors, fh)
     flat_roof(pts, h - 0.05)
     put_eave(pts, h)
 
@@ -378,18 +407,21 @@ def put_eave(pts, h):
     put("slab", x, z, h + 0.15, ux, uz, vx, vz, (u1 - u0) + 1.2, (v1 - v0) + 1.2, 0.22)
 
 
-def gallery_one(e, floors, fh):
+def gallery_one(e, floors, fh, deep=False):
+    reach = 2.2 if deep else 1.6
+    rail_at = 1.7 if deep else 1.5
+    thick = 0.48 if deep else 0.32
     for f in range(1, floors):
         sw = f * fh
-        put("slab", e["mx"] + e["nx"] * 0.8, e["mz"] + e["nz"] * 0.8, sw,
-            e["tx"], e["tz"], e["nx"], e["nz"], e["L"] - 0.5, 1.6, 0.32)
-        for lift in (0.38, 0.75, 1.1):
-            put("rail", e["mx"] + e["nx"] * 1.5, e["mz"] + e["nz"] * 1.5, sw + lift,
+        put("slab", e["mx"] + e["nx"] * (reach * 0.5), e["mz"] + e["nz"] * (reach * 0.5), sw,
+            e["tx"], e["tz"], e["nx"], e["nz"], e["L"] - 0.4, reach, thick)
+        for lift in (0.42, 0.78, 1.12):
+            put("rail", e["mx"] + e["nx"] * rail_at, e["mz"] + e["nz"] * rail_at, sw + lift,
                 e["tx"], e["tz"], e["nx"], e["nz"], e["L"] - 0.8, 0.09, 0.07)
         posts = max(2, int(e["L"] / 3.4))
         for i in range(posts + 1):
             t = (i / posts - 0.5) * (e["L"] - 1.0)
-            put("rail", e["mx"] + e["tx"] * t + e["nx"] * 1.5, e["mz"] + e["tz"] * t + e["nz"] * 1.5, sw + 0.6,
+            put("rail", e["mx"] + e["tx"] * t + e["nx"] * rail_at, e["mz"] + e["tz"] * t + e["nz"] * rail_at, sw + 0.62,
                 e["tx"], e["tz"], e["nx"], e["nz"], 0.09, 0.09, 1.15)
     bay_openings(e, floors, fh)
 
@@ -405,8 +437,35 @@ def low_block(b, punched_gap=3.4):
     flat_roof(pts, h - 0.05)
 
 
-def column_facade(pts, floors, fh, bay=6.2):
-    edges = edges_of(pts)
+def edges_winding(pts):
+    """外法线按轮廓绕向，不按质心。凹多边形用质心会把某一面的窗翻进墙里。"""
+    pts = ring(pts)
+    area = 0.0
+    for i, a in enumerate(pts):
+        b = pts[(i + 1) % len(pts)]
+        area += a[0] * b[1] - b[0] * a[1]
+    sign = 1.0 if area > 0 else -1.0
+    edges = []
+    n = len(pts)
+    for i, a in enumerate(pts):
+        b = pts[(i + 1) % n]
+        dx, dz = b[0] - a[0], b[1] - a[1]
+        L = math.hypot(dx, dz)
+        if L < 0.4:
+            continue
+        tx, tz = dx / L, dz / L
+        # 正面积时室内在行进方向左侧，外法线是右侧 (dz, -dx)。
+        if sign > 0:
+            nx, nz = dz / L, -dx / L
+        else:
+            nx, nz = -dz / L, dx / L
+        mx, mz = (a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5
+        edges.append({"L": L, "tx": tx, "tz": tz, "nx": nx, "nz": nz, "mx": mx, "mz": mz, "a": a, "b": b})
+    return edges
+
+
+def column_facade(pts, floors, fh, bay=6.2, winding=False):
+    edges = edges_winding(pts) if winding else edges_of(pts)
     if not edges:
         return
     for e in edges:
@@ -509,10 +568,15 @@ def teach_pitch(b):
     floors = b.get("levels") or 5
     fh = h / max(floors, 1)
     body(pts, h - 1.1, "wallpale")
-    column_facade(pts, floors, fh, bay=7.2)
+    # 978955548 是凹折角。质心法线会把东南侧中间那面的柱窗翻进墙里，看着是一块实墙。
+    column_facade(pts, floors, fh, bay=7.2, winding=(b["id"] == "978955548"))
     pitched_roof(pts, h - 0.45, 1.55)
-    pv_grid(pts, h + 2.4, 0.28)
-    roof_seams(pts, h + 1.6, 4)
+    if b["id"] == "978955548":
+        # 原先的分缝和光伏是一条等高横条，悬在坡面上方。这一栋改成贴在坡上。
+        pitch_skin(pts, h - 0.45, 1.55)
+    else:
+        pv_grid(pts, h + 2.4, 0.28)
+        roof_seams(pts, h + 1.6, 4)
 
 
 def shangde_neighbor(b):
@@ -606,10 +670,17 @@ def library(b):
                 t = ((i + 0.5) / n - 0.5) * (e["L"] - 2.0)
                 for f in range(5):
                     w = 3.4 + f * 3.5
-                    put("frame", e["mx"] + e["tx"] * t + e["nx"] * 0.12, e["mz"] + e["tz"] * t + e["nz"] * 0.12, w,
-                        e["tx"], e["tz"], e["nx"], e["nz"], 2.05, 0.1, 1.85)
-                    put("darkclad", e["mx"] + e["tx"] * t + e["nx"] * 0.24, e["mz"] + e["tz"] * t + e["nz"] * 0.24, w,
-                        e["tx"], e["tz"], e["nx"], e["nz"], 1.55, 0.08, 1.35)
+                    wx = e["mx"] + e["tx"] * t
+                    wz = e["mz"] + e["tz"] * t
+                    # 浅色框突出墙面，近景能看见。侧面和背面没有近景，间距是估测。
+                    put("frame", wx + e["nx"] * 0.16, wz + e["nz"] * 0.16, w,
+                        e["tx"], e["tz"], e["nx"], e["nz"], 2.15, 0.14, 2.05)
+                    put("darkclad", wx + e["nx"] * 0.34, wz + e["nz"] * 0.34, w,
+                        e["tx"], e["tz"], e["nx"], e["nz"], 1.4, 0.1, 1.25)
+                    put("frame", wx + e["nx"] * 0.42, wz + e["nz"] * 0.42, w,
+                        e["tx"], e["tz"], e["nx"], e["nz"], 0.1, 0.06, 1.15)
+                    put("frame", wx + e["nx"] * 0.42, wz + e["nz"] * 0.42, w,
+                        e["tx"], e["tz"], e["nx"], e["nz"], 1.2, 0.06, 0.1)
     flat_roof(pts, h - 0.05)
     pv_grid(pts, h + 0.18, 0.86)
     ux, uz, vx, vz, u0, u1, v0, v1 = obb(pts)
@@ -740,20 +811,25 @@ def gym(b):
                     e["mz"] + e["tz"] * side * e["L"] * 0.22 + e["nz"] * 4.5, 0.55,
                     e["tx"], e["tz"], e["nx"], e["nz"], 8.0, 2.4, 1.1)
         else:
-            # 东西山墙和背面。竖向分格和窗按南面的节奏，没有这几面的近景，是估测。
+            # 东西山墙和背面。竖向分格用更深的柱色，窗框突出墙面。没有这几面的近景，是估测。
             n = max(3, int(e["L"] / 4.8))
             span = e["L"] - 1.2
             for i in range(n + 1):
                 t = (i / n - 0.5) * span
-                put("frame", e["mx"] + e["tx"] * t + e["nx"] * 0.42, e["mz"] + e["tz"] * t + e["nz"] * 0.42, h * 0.52,
-                    e["tx"], e["tz"], e["nx"], e["nz"], 0.22, 0.4, h * 0.78)
+                put("framecol", e["mx"] + e["tx"] * t + e["nx"] * 0.5, e["mz"] + e["tz"] * t + e["nz"] * 0.5, h * 0.52,
+                    e["tx"], e["tz"], e["nx"], e["nz"], 0.32, 0.55, h * 0.82)
             for i in range(n):
                 t = ((i + 0.5) / n - 0.5) * span
                 for wy, wh in ((h * 0.38, 1.15), (h * 0.62, 2.4)):
-                    put("frame", e["mx"] + e["tx"] * t + e["nx"] * 0.16, e["mz"] + e["tz"] * t + e["nz"] * 0.16, wy,
-                        e["tx"], e["tz"], e["nx"], e["nz"], span / n * 0.58 + 0.32, 0.1, wh + 0.26)
-                    put("darkclad", e["mx"] + e["tx"] * t + e["nx"] * 0.32, e["mz"] + e["tz"] * t + e["nz"] * 0.32, wy,
-                        e["tx"], e["tz"], e["nx"], e["nz"], span / n * 0.5, 0.12, wh)
+                    wx = e["mx"] + e["tx"] * t
+                    wz = e["mz"] + e["tz"] * t
+                    bw = span / n * 0.5
+                    put("frame", wx + e["nx"] * 0.18, wz + e["nz"] * 0.18, wy,
+                        e["tx"], e["tz"], e["nx"], e["nz"], bw + 0.42, 0.14, wh + 0.36)
+                    put("darkclad", wx + e["nx"] * 0.36, wz + e["nz"] * 0.36, wy,
+                        e["tx"], e["tz"], e["nx"], e["nz"], bw, 0.1, wh)
+                    put("frame", wx + e["nx"] * 0.44, wz + e["nz"] * 0.44, wy,
+                        e["tx"], e["tz"], e["nx"], e["nz"], 0.1, 0.06, wh * 0.72)
             put("slab", e["mx"] + e["nx"] * 0.7, e["mz"] + e["nz"] * 0.7, h - 0.1,
                 e["tx"], e["tz"], e["nx"], e["nz"], e["L"] + 0.8, 1.3, 0.28)
     flat_roof(pts, h + 0.05)
@@ -799,15 +875,23 @@ def membrane(b):
     if faces and faces[0].normal.z < 0:
         bmesh.ops.reverse_faces(mesh, faces=faces)
     prism("base", pts, 0.02, 1.4)
-    for a in range(arches + 1):
-        u = u0 + (u1 - u0) * a / arches
-        for j in range(10):
-            tv = (j + 0.5) / 10
+
+    def seam(u_frac, arch_factor):
+        # 分缝贴在膜面上。高度和膜网格同一公式，不悬在拱谷上方，也不伸出裙边。
+        u = u0 + (u1 - u0) * u_frac
+        steps = 18
+        for j in range(steps):
+            tv = 0.08 + 0.84 * (j + 0.5) / steps
             v = v0 + (v1 - v0) * tv
             edge = math.sin(tv * math.pi)
-            hh = 1.2 + (b["height"] - 1.5) * edge
+            hh = 0.8 + (b["height"] - 1.2) * edge * (0.25 + 0.75 * arch_factor)
             x, z = xz(u, v, ux, uz, vx, vz)
-            put("framecol", x, z, hh, vx, vz, ux, uz, (v1 - v0) / 10 * 0.7, 0.28, 0.55)
+            put("framecol", x, z, hh + 0.05, vx, vz, ux, uz, (v1 - v0) / steps * 0.92, 0.14, 0.08)
+
+    for a in range(arches + 1):
+        seam(a / arches, 0.0)
+    for a in range(arches):
+        seam((a + 0.5) / arches, 1.0)
     # 端部：柱、两排窗和檐口。拱的跨数仍是估测。
     nend = 8
     for v, sgn in ((v0, -1), (v1, 1)):
@@ -969,7 +1053,7 @@ def build_one(b):
         note = "未具名宿舍。外廊后的门窗按百草园1、茂林园约 3.4 米开间估测，不挂园名。短边窗也是估测。"
     elif bid == "978955552":
         low_gallery(b)
-        note = "西侧低层大屋。两层，长边外廊和端部是按宿舍类推的估测。不开店招，不挂名。"
+        note = "西侧低层大屋。四边都有带板的外廊，栏杆落在板上。没有近景，是估测。不开店招，不挂名。"
     elif bid in ("978955542", "978955543", "978955544", "978955549", "978955550"):
         kind = {
             "978955542": (4, False, 1.45),
@@ -982,7 +1066,7 @@ def build_one(b):
         note = "浅灰分段坡屋顶，坡上段有光伏，立面是分格窗和柱。分跨和柱距没有逐栋测绘。尚学园不编号。"
     elif bid in ("978955546", "978955547", "978955548"):
         teach_pitch(b)
-        note = "斜屋顶教学楼。窗带和屋脊按航拍类推，细部是估测。不挂园名。"
+        note = "斜屋顶教学楼。窗带和屋脊按航拍类推，细部是估测。978955548 东南侧中间那面按外墙补了柱和窗，不挂园名。"
     elif mass == "shangde_neighbor":
         shangde_neighbor(b)
         note = "尚德园组团邻栋。浅拱光伏、底层深色砖、凹窗。没有牌匾，不编号。柱距和拱高是估测。"
@@ -991,16 +1075,16 @@ def build_one(b):
         note = "折角附楼。浅色墙点窗、屋顶设备。台阶朝南是按湖的方向估的。"
     elif mass == "library_hetian" or bid == "978955551":
         library(b)
-        note = "贺田图书馆。朝湖一侧玻璃幕墙、竖肋、宽台阶和平台；屋顶光伏和中央天窗。侧面小窗是估测。馆名不改。"
+        note = "贺田图书馆。朝湖幕墙、台阶和平台不改。侧面和背面的小窗加了浅色框，间距是估测。题字不写。"
     elif mass == "lake_tower" or bid == "978955545":
         tower(b)
         note = "湖边塔楼。朝南左侧约三分之一是浅色墙和常规窗，右侧深色竖肋，顶部开敞构架。另外三面是深色窗洞加浅色框，间距按朝南浅色窗估。层高按 43 米均分，是估测。"
     elif mass == "gym_hall" or bid == "978955564":
         gym(b)
-        note = "体育馆。南面大台阶和中段横向玻璃，屋顶北半光伏。台阶宽度和光伏分界是估测。"
+        note = "体育馆。南面台阶、横玻璃和外楼梯不改。背面和山墙的深色窗加了浅色框和竖向分格，是估测。"
     elif mass == "membrane_arch" or bid == "978955561":
         membrane(b)
-        note = "白色拱形膜结构。六跨是按航拍估的，不是测绘。短边窗是估测。名称仍是推定。"
+        note = "白色拱形膜结构。拱上的深色分缝贴在膜面上，不悬空。六跨是估测。名称仍是推定。"
     elif mass == "light_hall" or bid == "est-badminton-hall":
         badminton(b)
         note = "羽毛球馆。高侧窗和浅拱顶，按航拍形体，细部是估测。名称不改。"

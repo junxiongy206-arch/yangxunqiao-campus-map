@@ -700,10 +700,32 @@ def build():
         (u_west, v_out),
         (u_west, v_in),
     ]
+    # 北侧和西端外廊按南侧出挑估。栏杆落在板上，不悬空。东端两个凹口不加窗格。
+    v_nout = -HALFW - 1.86
+    u_wout = -HALFL - 1.7
+    north_deck = [
+        (u_west, -HALFW + 0.04),
+        (u_in, -HALFW + 0.04),
+        (u_in, v_nout),
+        (u_west, v_nout),
+    ]
+    west_deck = [
+        (u_wout, -HALFW + 0.6),
+        (-HALFL + 0.04, -HALFW + 0.6),
+        (-HALFL + 0.04, HALFW - 0.6),
+        (u_wout, HALFW - 0.6),
+    ]
     for top in (GALLERY1, GALLERY2):
         add_prism("concrete", east_deck, top - 0.20, top)
         add_prism("concrete", south_deck, top - 0.20, top)
+        add_prism("concrete", north_deck, top - 0.20, top)
+        add_prism("concrete", west_deck, top - 0.20, top)
         gallery_rails(top, u_out, v_out, u_west, v_north)
+        for h in (0.40, 0.76, 1.06):
+            rail_u(v_nout + 0.02, u_west + 0.15, u_in - 0.4, top + h)
+            rail_v(u_wout + 0.02, -HALFW + 0.8, HALFW - 0.8, top + h)
+        posts_u(v_nout + 0.02, u_west + 0.2, u_in - 0.6, top, top + 1.14)
+        posts_v(u_wout + 0.02, -HALFW + 0.9, HALFW - 0.9, top, top + 1.14)
 
     # 南立面竖向壁柱。照片 03 里窗洞是嵌在凸出的壁柱之间，不是平墙上挖洞。间距跟着开间，没有逐根量。
     pier_u = -HALFL + 0.45
@@ -718,6 +740,31 @@ def build():
             WING_MID - BRICK_TOP - 0.15,
         )
         pier_u += 3.28
+    # 北立面和西端没有照片。壁柱间距按南立面约 3.28 米估，不改东端洞口。
+    pier_u = -HALFL + 0.45
+    while pier_u < u_end - 0.4:
+        place(
+            "concrete",
+            pier_u,
+            -HALFW - 0.28,
+            (BRICK_TOP + WING_TOP) * 0.5,
+            0.42,
+            0.5,
+            WING_TOP - BRICK_TOP - 0.2,
+        )
+        pier_u += 3.28
+    pier_v = -HALFW + 0.9
+    while pier_v < HALFW - 0.7:
+        place(
+            "concrete",
+            -HALFL - 0.28,
+            pier_v,
+            (BRICK_TOP + WING_TOP) * 0.5,
+            0.5,
+            0.42,
+            WING_TOP - BRICK_TOP - 0.2,
+        )
+        pier_v += 3.4
     # 顶层退台的挑板和栏杆。北侧没拍到，不加同样的挑板。
     place(
         "concrete",
@@ -750,6 +797,9 @@ def build():
     for i in range(n_col + 1):
         cu = u_col0 + (u_col1 - u_col0) * i / n_col
         place("concrete", cu, HALFW + 1.18, SOFFIT * 0.5, 0.62, 0.62, SOFFIT)
+        place("concrete", cu, -HALFW - 1.15, SOFFIT * 0.5, 0.62, 0.62, SOFFIT)
+    for cv in (-0.55 * HALFW, 0.0, 0.55 * HALFW):
+        place("concrete", -HALFL - 1.05, cv, SOFFIT * 0.5, 0.58, 0.58, SOFFIT)
 
     # 南侧砖墙外的室外机。照片 03 里沿墙有一排，台数和间距没有逐台清点。
     u_ac = u_west + 3.2
@@ -821,7 +871,7 @@ def main():
     scene.unit_settings.scale_length = 1.0
     scene["note"] = (
         "尚德园 3。洞口、出挑、南侧柱距、约 5 层、19.4 m 和拱高都是 2026-12-07 照片估测，不是图纸。"
-        "南侧柱廊按照片 03 向西延伸，西端收头没拍到。北侧、西端、屋顶分格没拍到，做了简化。竖牌为尚德园 3。"
+        "南侧柱廊按照片 03。北侧和西端的壁柱、外廊按南侧节奏估，没有照片。东端两个凹口是深色栏杆，不加十字窗格。竖牌为尚德园 3。"
     )
     build()
 
