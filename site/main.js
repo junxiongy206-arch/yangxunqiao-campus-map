@@ -1679,13 +1679,17 @@ async function addBakedGlb(url, meta) {
   scene.add(gltf.scene);
 }
 
-const NW_GLB = {
-  '978955521': './models/shop_row.glb',
-  '978955533': './models/baicaoyuan1.glb',
-  '978955522': './models/maolin1.glb',
-  '978955523': './models/maolin2.glb',
-  '978955524': './models/maolin3.glb',
-};
+function glbFor(b) {
+  const named = {
+    '978955521': 'shop_row',
+    '978955533': 'baicaoyuan1',
+    '978955522': 'maolin1',
+    '978955523': 'maolin2',
+    '978955524': 'maolin3',
+    'est-badminton-hall': 'badminton',
+  };
+  return './models/' + (named[b.id] || ('b' + b.id)) + '.glb';
+}
 
 async function addShangde3(b) {
   const ring = b.footprint;
@@ -3020,79 +3024,13 @@ async function boot() {
       addSouthGate(data.features.southGate);
     }
 
-    const palette = {
-      '推定': 0xd9d0c0,
-      '区域已知/单栋未核对': 0xc8b7a0,
-      '未核对': 0xb7b1a6,
-      default: 0xcfc6b8,
-    };
-
     for (const b of data.buildings || []) {
-      const color = palette[b.nameStatus] || palette.default;
-      if (b.massing === 'library_tiered' || b.massing === 'library_hetian' || (b.name || '').includes('图书馆')) {
-        addLibraryMassing(b);
-        continue;
-      }
-      if (b.massing === 'gym_hall') {
-        addGymHall(b);
-        continue;
-      }
-      if (b.massing === 'lake_tower') {
-        addLakeTower(b);
-        continue;
-      }
-      if (b.massing === 'membrane_arch') {
-        addMembraneArch(b);
-        continue;
-      }
-      if (b.massing === 'annex_punched') {
-        addAnnexMassing(b);
-        continue;
-      }
-      if (b.massing === 'light_hall') {
-        addLightHall(b);
-        continue;
-      }
+      // 尚德园 3 的 glb 之外还留草坪和树。其余楼只加载各自的 glb，不再叠方盒子。
       if (b.massing === 'shangde_3') {
         await addShangde3(b);
         continue;
       }
-      if (b.massing === 'shangde_neighbor') {
-        addShangdeNeighbor(b);
-        continue;
-      }
-      if (b.massing === 'garden_dorm' || b.massing === 'shop_row') {
-        await addBakedGlb(NW_GLB[b.id], b);
-        continue;
-      }
-      if (b.massing === 'dorm_gallery' || (b.name || '').includes('宿舍')) {
-        addDormMassing({ ...b });
-        continue;
-      }
-      const pale = b.roof?.type === 'folded_pitch' || b.roof?.type === 'pitched';
-      const wall = b.id === '978955560'
-        ? 0xd5d8dc
-        : ((b.name || '').includes('食堂') ? 0xd6c3a8 : (pale ? 0xd7dad6 : color));
-      const mesh = addExtruded(b.footprint, b.height, wall, b);
-      // frame-09：图书馆南侧这一排是重复的折板光伏。544 和另外两栋尚学一样长，静帧里不是单独一条双坡。
-      const southSawtooth = b.id === '978955544';
-      if (b.roof?.type === 'folded_pitch' || southSawtooth) addFoldedRoof(b.footprint, b.height, b.roof);
-      else if (b.roof?.type === 'pitched') addPitchedRoof(b.footprint, b.height, b.roof);
-      else addFlatPv(b.footprint, b.height, b.roof);
-      const ribbonRow = b.id === '978955542' || b.id === '978955543' || b.id === '978955544' || b.id === '978955549' || b.id === '978955550';
-      if (ribbonRow) addRibbonBands(b.footprint, b.height, b.levels || 4);
-      else if (pale || b.id === '978955560') addWindowBands(b.footprint, b.height, b.levels || 4);
-      if (b.id === '978955552') addPunchedFacade(b.footprint, b.height, 2, { spacing: 4.4, ww: 1.7, wh: 1.25, color: 0x3a5164 });
-      // 东北六栋没有近景。只加三层点窗和女儿墙，不挂园名，也不做外廊或光伏。
-      if (!b.roof) {
-        addPunchedFacade(b.footprint, b.height, b.levels || 3, { spacing: 3.4, ww: 1.25, wh: 1.15, color: 0x3a5164 });
-        const parapet = mat(0xd5d8d4, { roughness: 0.86 });
-        for (const e of ringEdges(b.footprint)) {
-          if (e.len < 8) continue;
-          placeBox(e, 0, 0.02, b.height + 0.32, e.len, 0.64, 0.28, parapet);
-        }
-      }
-      void mesh;
+      await addBakedGlb(glbFor(b), b);
     }
 
     await addMingdePavilion();
@@ -3137,6 +3075,9 @@ async function boot() {
     const views = {
       gate: [-18, 22, 378, -18, 4, 320],
       aerial: [80, 160, 220, 0, 0, 0],
+      campusAll: [-90, 460, 40, -90, 0, -100],
+      libTower: [-70, 48, -40, -20, 16, -200],
+      teachArea: [-120, 78, 230, -280, 8, 130],
       track: [320, 90, 40, 201, 0, -45],
       trackTop: [186, 125, 28, 201, 0, -42],
       trackOblique: [280, 55, 20, 190, 4, -50],

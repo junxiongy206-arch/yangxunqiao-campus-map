@@ -539,7 +539,8 @@ def build_shop():
     _, top_faces = roof_grid("brick_roof", 0.0)
     if top_faces and top_faces[0].normal.z < 0:
         bmesh.ops.reverse_faces(BMS["brick_roof"], faces=top_faces)
-    _, bot_faces = roof_grid("soffit", 0.20)
+    # 折坡下沿按照片是棕色砖，不要用发绿的吊顶色。
+    _, bot_faces = roof_grid("brick_roof", 0.16)
     if bot_faces and bot_faces[0].normal.z > 0:
         bmesh.ops.reverse_faces(BMS["soffit"], faces=bot_faces)
 
@@ -573,10 +574,10 @@ def build_shop():
 
     # 外廊栏杆：三道横杆加立柱。银色，按照片估的间距。
     for hw in (0.48, 0.86, 1.12):
-        place("alu", length * 0.55, 2.72, deck_w + hw, length * 0.76, 0.045, 0.03)
+        place("alu", length * 0.55, 2.72, deck_w + hw, length * 0.76, 0.07, 0.05)
     uu = 13.0
     while uu < length - 1.0:
-        place("alu", uu, 2.72, deck_w + 0.62, 0.045, 0.045, 1.2)
+        place("alu", uu, 2.72, deck_w + 0.62, 0.07, 0.07, 1.2)
         uu += 1.55
 
     # 外廊后面的玻璃。分格是估的，没有逐樘数。
@@ -602,14 +603,15 @@ def build_shop():
         uc = u_left - (i + 0.5) * span
         sw = min(7.4, span * 0.78)
         place("glass", uc, 0.1, 1.72, sw * 0.92, 0.04, 2.35)
-        place(mat, uc, 0.18, 3.55, sw, 0.06, 0.92)
-        u0, u1 = uc - sw * 0.5, uc + sw * 0.5
+        # 牌子伸到柱子前面，避免字被方柱挡住。
+        place(mat, uc, 2.45, 3.05, max(sw, 8.2), 0.08, 1.55)
+        u0, u1 = uc - max(sw, 8.2) * 0.5, uc + max(sw, 8.2) * 0.5
         decal_uv(
             mat,
             # 立方体法线因 det<0 和几何朝向相反，朝外的那面 nv 为负。两面都贴，避免只贴到墙里。
             lambda nu, nv, nw: abs(nv) > 0.6,
             lambda u, v, a=u0, b=u1: (b - u) / (b - a),
-            lambda w, lo=3.55 - 0.46, hi=3.55 + 0.46: (w - lo) / (hi - lo),
+            lambda w, lo=3.05 - 0.78, hi=3.05 + 0.78: (w - lo) / (hi - lo),
         )
     pier = u_right
     while pier < u_left + 0.2:
@@ -662,7 +664,7 @@ def shop_materials():
         "concrete": image_mat("concrete", "concrete.jpg", 0.82, 0.02),
         "soffit": image_mat("soffit", "soffit.jpg", 0.9, 0.0),
         "plaster": image_mat("plaster", "plaster.jpg", 0.9, 0.0),
-        "glass": image_mat("glass", "glass.jpg", 0.12, 0.25),
+        "glass": color_mat("glass", (0.62, 0.76, 0.86), 0.06, 0.12, alpha=0.38),
         "alu": color_mat("alu", (0.78, 0.81, 0.83), 0.32, 0.72),
         "steel": color_mat("steel", (0.32, 0.34, 0.36), 0.38, 0.7),
         "mullion": color_mat("mullion", (0.22, 0.24, 0.26), 0.4, 0.55),
@@ -770,7 +772,7 @@ def build_dorm(pts, plaque_file, gable_sign, tower_sign, detail_sign, holes):
             for shift in (-0.7, 0.7):
                 if face == "u":
                     place("glassw", outer_u, tvc + shift, wc, 0.05, 0.72, 1.35)
-                    place("frame", outer_u + gable_sign * 0.035, tvc + shift, wc, 0.04, 0.86, 1.5)
+                    place("frame", outer_u + gable_sign * 0.06, tvc + shift, wc, 0.045, 0.9, 1.55)
                 else:
                     vv = tv1 if tower_sign > 0 else tv0
                     place("glassw", tuc + shift, vv, wc, 0.72, 0.05, 1.35)
@@ -781,11 +783,13 @@ def build_dorm(pts, plaque_file, gable_sign, tower_sign, detail_sign, holes):
     if holes:
         # 约三排，每排五个。个数和具体位置是照片估的。
         for row in range(3):
-            wz = H - 1.85 + row * 0.48
+            wz = 18.35 + row * 0.55
             for col in range(-2, 3):
-                place("hole", outer_u + gable_sign * 0.05, tvc + col * 0.48, wz, 0.08, 0.32, 0.32)
+                place("frame", outer_u + gable_sign * 0.05, tvc + col * 0.55, wz, 0.06, 0.5, 0.46)
+                place("hole", outer_u + gable_sign * 0.09, tvc + col * 0.55, wz, 0.04, 0.32, 0.28)
                 vv = (tv1 if tower_sign > 0 else tv0) + tower_sign * 0.05
-                place("hole", tuc + col * 0.42, vv, wz, 0.32, 0.08, 0.32)
+                place("frame", tuc + col * 0.5, vv, wz, 0.5, 0.06, 0.46)
+                place("hole", tuc + col * 0.5, vv + tower_sign * 0.04, wz, 0.32, 0.04, 0.28)
 
     # 长边阳台。看得到的一侧有室外机；另一侧按同一节奏简化，不放室外机。
     bays = max(8, int(round((halfl * 2) / 3.45)))
@@ -796,13 +800,13 @@ def build_dorm(pts, plaque_file, gable_sign, tower_sign, detail_sign, holes):
         detailed = vsign == detail_sign
         for f in range(1, floors):
             sw = f * fh
-            place("slab", 0, (wall_v + outer) * 0.5, sw, halfl * 2 - 0.5, 1.2, 0.14)
-            for k, lift in enumerate((0.42, 0.78, 1.05)):
-                place("alu" if detailed else "steel", 0, outer, sw + lift, halfl * 2 - 0.8, 0.04, 0.028)
+            place("slab", 0, (wall_v + outer) * 0.5, sw, halfl * 2 - 0.4, 1.35, 0.22)
+            for k, lift in enumerate((0.38, 0.72, 1.08)):
+                place("alu" if detailed else "steel", 0, outer, sw + lift, halfl * 2 - 0.6, 0.07, 0.055)
             posts = bays + 1
             for i in range(posts):
                 uu = -halfl + 0.6 + bay * i
-                place("alu" if detailed else "steel", uu, outer, sw + 0.58, 0.04, 0.04, 1.12)
+                place("alu" if detailed else "steel", uu, outer, sw + 0.62, 0.07, 0.07, 1.15)
         for f in range(floors):
             wc = f * fh + (1.15 if f == floors - 1 else 1.6)
             wh = 1.25 if f == floors - 1 else 1.6
@@ -904,8 +908,9 @@ def frame_baicao():
 def build_mingde():
     global FRAME
     # +u 北，+v 东。东立面是照片里的正面。画面左侧（南）是「明德书院」竖牌。
-    FRAME = Frame(-268.0, -282.2, 0.0, -1.0, 1.0, 0.0)
-    half_u, half_v = 8.2, 5.15
+    # 正面收到两栋东山墙附近，避免亭缩在院子深处。中心仍在两栋之间，不是新轮廓。
+    FRAME = Frame(-261.5, -282.2, 0.0, -1.0, 1.0, 0.0)
+    half_u, half_v = 9.0, 6.6
     nu = 28
 
     def hh(u):
@@ -963,47 +968,41 @@ def build_mingde():
     for usign, u in ((-1, -half_u), (1, half_u)):
         place("roofmetal", u, 0, (hh(u) + 3.4) * 0.5, 0.16, half_v * 2 + 0.4, hh(u) - 3.4)
 
-    # 正面玻璃和竖向砖条。开间数是照片估的，没有逐根量。
-    front_v = half_v - 0.15
-    # 南侧入口凹进，竖牌在门左侧。
-    place("pierdark", -6.4, front_v - 0.15, 2.3, 3.3, 0.28, 4.2)
-    place("glass", -4.6, front_v - 0.35, 2.5, 1.7, 0.04, 3.6)
-    for col_u in (-7.5, -5.7, -3.9):
-        add_cyl("column", col_u, front_v + 0.85, 0.15, hh(col_u) - 0.15, 0.2, n=12)
-    place("plaque", -6.55, front_v + 0.08, 2.15, 0.72, 0.05, 2.35)
-    decal_uv(
-        "plaque",
-        lambda nu, nv, nw: nv > 0.5,
-        lambda u, v: (u - (-6.55 - 0.36)) / 0.72,
-        lambda w: (w - (2.15 - 1.175)) / 2.35,
-    )
-
-    # 入口以北：玻璃、深砖条、棕红条交替。
-    u = -2.6
+    # 整面玻璃幕墙，夹深色和棕红竖条。不是一排圆柱加窄玻璃。开间是估的。
+    front_v = half_v - 0.05
+    place("glass", 0.4, front_v, 2.55, half_u * 2 - 1.2, 0.06, 4.7)
+    u = -half_u + 0.35
     kind = 0
     banner_slots = []
-    while u < half_u - 0.8:
-        place("glass", u + 0.7, front_v, 2.7, 1.25, 0.04, 3.5)
+    while u < half_u - 0.2:
         if kind % 2 == 0:
-            place("pierdark", u + 1.45, front_v + 0.06, 2.7, 0.38, 0.22, 4.3)
+            place("pierdark", u, front_v + 0.08, 2.7, 0.42, 0.28, 5.15)
         else:
-            place("pierred", u + 1.45, front_v + 0.06, 2.7, 0.34, 0.2, 4.3)
-        if kind in (1, 3, 5):
-            banner_slots.append(u + 0.7)
+            place("pierred", u, front_v + 0.08, 2.7, 0.36, 0.24, 5.15)
+        if kind in (4, 7, 10):
+            banner_slots.append(u + 0.85)
         kind += 1
-        u += 1.7
+        u += 1.55
+    # 南侧门旁竖牌。画面左侧是南，也就是 -u。
+    place("plaque", -6.9, front_v + 0.16, 2.2, 0.78, 0.06, 2.5)
+    decal_uv(
+        "plaque",
+        lambda nu, nv, nw: abs(nv) > 0.5,
+        lambda u, v: (u - (-6.9 - 0.39)) / 0.78,
+        lambda w: (w - (2.2 - 1.25)) / 2.5,
+    )
     # 只把读清的「愿你在明哲」写在横幅上。别的横幅句子没逐条抄，做成素的紫色。
     if banner_slots:
         bu = banner_slots[0]
-        place("banner", bu, front_v + 0.12, 2.55, 0.85, 0.03, 3.1)
+        place("banner", bu, front_v + 0.2, 2.45, 0.95, 0.04, 3.3)
         decal_uv(
             "banner",
-            lambda nu, nv, nw: nv > 0.5,
-            lambda u, v, c=bu: (u - (c - 0.425)) / 0.85,
-            lambda w: (w - (2.55 - 1.55)) / 3.1,
+            lambda nu, nv, nw: abs(nv) > 0.5,
+            lambda u, v, c=bu: (u - (c - 0.48)) / 0.95,
+            lambda w: (w - (2.45 - 1.65)) / 3.3,
         )
         for bu in banner_slots[1:]:
-            place("bannerplain", bu, front_v + 0.12, 2.55, 0.85, 0.03, 3.1)
+            place("bannerplain", bu, front_v + 0.2, 2.45, 0.95, 0.04, 3.3)
 
     # 侧面和背面没拍全，用同一套玻璃和深色竖条收一下，不开横幅。
     for usign, u in ((-1, -half_u + 0.1), (1, half_u - 0.1)):
@@ -1018,12 +1017,12 @@ def build_mingde():
     for s in range(4):
         place(
             "tread",
-            -5.2,
-            half_v + 0.85 + s * 0.38,
-            0.08 + s * 0.12,
-            6.4,
-            0.42,
-            0.12,
+            -2.2,
+            half_v + 0.55 + s * 0.42,
+            0.08 + s * 0.13,
+            10.5,
+            0.46,
+            0.13,
         )
 
 
@@ -1031,7 +1030,7 @@ def mingde_materials():
     return {
         "roofmetal": color_mat("roofmetal", (0.22, 0.23, 0.25), 0.38, 0.62),
         "soffitdark": color_mat("soffitdark", (0.16, 0.15, 0.14), 0.8, 0.05),
-        "glass": image_mat("glass", "glass.jpg", 0.1, 0.3, alpha=0.48),
+        "glass": color_mat("glass", (0.55, 0.68, 0.78), 0.05, 0.18, alpha=0.32),
         "pierdark": color_mat("pierdark", (0.28, 0.26, 0.24), 0.78, 0.02),
         "pierred": color_mat("pierred", (0.48, 0.28, 0.2), 0.76, 0.02),
         "column": color_mat("column", (0.55, 0.57, 0.59), 0.35, 0.55),
@@ -1075,30 +1074,31 @@ def run_one(key):
         _bbox("baicaoyuan1")
     elif key in ("maolin1", "maolin2", "maolin3"):
         spec = {
-            # 朝西看：画面左是南。茂林园1 的砖塔在东山墙南端，茂林园2 的砖塔在东山墙北端，都在院子外侧。
+            # 朝西看：画面左是南。两座砖塔都靠中间院子，不在外侧。
+            # 茂林园1 塔在东山墙北端，茂林园2 塔在东山墙南端。
             "maolin1": (
                 [(-309.91, -270.72), (-253.15, -266.07), (-254.80, -245.88), (-311.56, -250.53)],
                 "plaque_m1.png",
                 1,
-                -1,
+                1,
                 "maolin1",
-                "茂林园1 978955522。朝西的照片里砖塔在东山墙南端，竖字在米色砖上。西端和背面是估测。",
+                "茂林园1 978955522。朝西的照片里砖塔在东山墙靠院子的北端。西端和背面是估测。",
             ),
             "maolin2": (
                 [(-306.81, -318.76), (-250.06, -314.10), (-251.71, -293.91), (-308.46, -298.56)],
                 "plaque_m2.png",
                 -1,
-                1,
+                -1,
                 "maolin2",
-                "茂林园2 978955523。朝西的照片里砖塔在东山墙北端。西端是估测。不要和茂林园1对调。",
+                "茂林园2 978955523。朝西的照片里砖塔在东山墙靠院子的南端。西端是估测。不要和茂林园1对调。",
             ),
             "maolin3": (
                 [(-302.87, -367.05), (-246.12, -362.40), (-247.78, -342.20), (-304.53, -346.86)],
                 "plaque_m3.png",
                 -1,
-                1,
+                -1,
                 "maolin3",
-                "茂林园3 978955524。地面照片没有拍到。按茂林园2类推，砖塔放在东山墙北端，细部都是估测。",
+                "茂林园3 978955524。地面照片没有拍到。砖塔按靠南侧院子类推，放在东山墙南端，细部都是估测。",
             ),
         }[key]
         pts, plaque, detail, tower, stem, note = spec
