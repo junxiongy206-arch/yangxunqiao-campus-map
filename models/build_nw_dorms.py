@@ -1004,13 +1004,23 @@ def build_mingde():
         for bu in banner_slots[1:]:
             place("bannerplain", bu, front_v + 0.12, 1.85, 0.85, 0.03, 2.6)
 
-    # 侧面和背面没拍全，用同一套玻璃和深色竖条收一下，不开横幅。
-    for usign, u in ((-1, -half_u + 0.1), (1, half_u - 0.1)):
-        place("glass", u, 0, 2.6, 0.04, half_v * 1.5, 3.3)
-        place("pierdark", u, 0, 2.6, 0.16, 0.42, 4.0)
-    place("glass", 0, -half_v + 0.1, 2.6, half_u * 1.7, 0.04, 3.2)
-    place("pierdark", -3, -half_v + 0.12, 2.6, 0.4, 0.16, 4.0)
-    place("pierred", 3.2, -half_v + 0.12, 2.6, 0.36, 0.16, 4.0)
+    # 侧面和背面没有近景。用正面同一套浅色玻璃和竖向分格，不开横幅。开间是估测。
+    def side_curtain(u, v, su, sv):
+        place("glass", u, v, 1.9, su, sv, 3.45)
+        place("mullion", u, v, 1.75, su * 0.92, max(sv, 0.05), 0.1)
+        place("mullion", u, v, 3.15, su * 0.92, max(sv, 0.05), 0.1)
+
+    for usign, u in ((-1, -half_u + 0.08), (1, half_u - 0.08)):
+        side_curtain(u, 0.1, 0.05, half_v * 1.7)
+        vv = -half_v + 0.7
+        while vv < half_v - 0.4:
+            place("mullion", u + usign * 0.04, vv, 1.9, 0.08, 0.1, 3.5)
+            vv += 1.15
+    side_curtain(0.2, -half_v + 0.08, half_u * 1.75, 0.05)
+    uu = -half_u + 0.6
+    while uu < half_u - 0.4:
+        place("mullion", uu, -half_v + 0.12, 1.9, 0.1, 0.08, 3.5)
+        uu += 1.15
     place("floor", 0, 0, 0.12, half_u * 1.85, half_v * 1.85, 0.16)
 
     # 门前几级台阶。踏步数估测。

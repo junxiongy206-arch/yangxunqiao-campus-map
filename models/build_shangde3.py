@@ -634,15 +634,7 @@ def build():
     u_back = HALFL - VOID_DEPTH
     for hole in (south_hole, north_hole):
         hv0, hv1 = hole
-        hc = (hv0 + hv1) * 0.5
-        hw = (hv1 - hv0) - 0.4
-        hh = (HOLE_HEAD - HOLE_SILL) - 0.35
-        wc = (HOLE_SILL + HOLE_HEAD) * 0.5
-        place("glass", HALFL - 0.22, hc, wc, 0.03, hw, hh)
-        place("wframe", HALFL - 0.18, hc, wc, 0.04, 0.06, hh)
-        place("wframe", HALFL - 0.18, hc, wc, 0.04, hw * 0.72, 0.06)
-        place("wframe", HALFL - 0.18, hc - hw * 0.22, wc, 0.04, 0.05, hh * 0.92)
-        place("wframe", HALFL - 0.18, hc + hw * 0.22, wc, 0.04, 0.05, hh * 0.92)
+        # 深色凹口，里面是栏杆，不要在洞口加白色十字窗格。
         # 侧壁，能看见分格和进深
         place("tile", (u_back + u_inner) * 0.5, hv0 + 0.08, (HOLE_SILL + HOLE_HEAD) * 0.5, u_inner - u_back, 0.16, HOLE_HEAD - HOLE_SILL)
         place("tile", (u_back + u_inner) * 0.5, hv1 - 0.08, (HOLE_SILL + HOLE_HEAD) * 0.5, u_inner - u_back, 0.16, HOLE_HEAD - HOLE_SILL)
