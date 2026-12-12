@@ -74,6 +74,25 @@ def place(name, u, v, w, su, sv, sw):
         vt.co = Vector(FRAME.P(u + x * su, v - y * sv, w + z * sw))
 
 
+def place_on(name, u, v, w, tu, tv, ou, ov, su, so, sw):
+    """盒子中心在 (u, v, w)。su 沿切向，so 沿外法向，sw 是高度。尺寸是全长。"""
+    if su < 0.02 or so < 0.02 or sw < 0.02:
+        return
+    mesh = bm(name)
+    res = bmesh.ops.create_cube(mesh, size=1.0)
+    for vt in res["verts"]:
+        x, y, z = vt.co
+        if abs(x) > 2 or abs(y) > 2 or abs(z) > 2:
+            continue
+        vt.co = Vector(
+            FRAME.P(
+                u + x * su * tu + y * so * ou,
+                v + x * su * tv + y * so * ov,
+                w + z * sw,
+            )
+        )
+
+
 def add_prism(name, poly, w0, w1):
     """poly 为 (u, v) 列表。顶面朝上。"""
     mesh = bm(name)
@@ -656,6 +675,81 @@ def build_shop():
     # 梯段顶上接一块平台，连到外廊板。
     place("concrete", (su0 + su1) * 0.5, 1.15, deck_w, su1 - su0 + 0.4, 1.3, 0.2)
 
+    # 背面和两端没有近景。窗、外廊、栏杆、檐口按临街这一面的节奏估。
+    # 不挂店招，不加第二道楼梯。临街折坡、四块牌子和右侧楼梯不改。
+    shop_unseen(poly, length)
+
+
+def shop_unseen(poly, length):
+    cu = sum(u for u, _ in poly) / len(poly)
+    cv = sum(v for _, v in poly) / len(poly)
+    m = len(poly)
+    for i in range(m):
+        ua, va = poly[i]
+        ub, vb = poly[(i + 1) % m]
+        # 临街长边两端 v 都是 0，这一面已经按照片做完。
+        if abs(va) < 0.4 and abs(vb) < 0.4 and abs(ub - ua) > 40:
+            continue
+        du, dv = ub - ua, vb - va
+        L = math.hypot(du, dv)
+        if L < 6:
+            continue
+        tu, tv = du / L, dv / L
+        ou, ov = -tv, tu
+        mu, mv = (ua + ub) * 0.5, (va + vb) * 0.5
+        if (mu - cu) * ou + (mv - cv) * ov < 0:
+            ou, ov = -ou, -ov
+
+        def putb(name, along, out, w, su, so, sw, tu=tu, tv=tv, ou=ou, ov=ov, mu=mu, mv=mv):
+            place_on(
+                name,
+                mu + tu * along + ou * out,
+                mv + tv * along + ov * out,
+                w,
+                tu,
+                tv,
+                ou,
+                ov,
+                su,
+                so,
+                sw,
+            )
+
+        inset = 0.65
+        span = L - inset * 2
+        if span < 2.4:
+            continue
+        putb("concrete", 0, 0.55, 7.55, span, 0.85, 0.26)
+        bay = 2.7
+        n = max(1, int(span / bay))
+        bw = span / n
+        for k in range(n):
+            along = -span * 0.5 + bw * (k + 0.5)
+            for wc, wh in ((1.7, 2.15), (6.05, 2.25)):
+                putb("wframe", along, 0.08, wc, bw * 0.84, 0.08, wh + 0.32)
+                putb("glass", along, 0.16, wc, bw * 0.62, 0.05, wh)
+                putb("wframe", along, 0.22, wc, 0.08, 0.05, wh * 0.78)
+        if L < 16:
+            continue
+        putb("concrete", 0, 1.45, 4.42, span, 2.5, 0.22)
+        for hw in (0.48, 0.86, 1.12):
+            putb("alu", 0, 2.6, 4.42 + hw, span * 0.94, 0.07, 0.05)
+        step = 4.7
+        k = 0
+        while True:
+            along = -span * 0.5 + 0.35 + step * k
+            if along > span * 0.5 - 0.25:
+                break
+            putb("brick_shop", along, 1.65, 3.9, 0.46, 0.46, 7.5)
+            k += 1
+        k = 0
+        while True:
+            along = -span * 0.5 + 0.25 + 1.55 * k
+            if along > span * 0.5 - 0.15:
+                break
+            putb("alu", along, 2.6, 5.04, 0.07, 0.07, 1.15)
+            k += 1
+
 
 def shop_materials():
     return {
@@ -668,6 +762,7 @@ def shop_materials():
         "alu": color_mat("alu", (0.78, 0.81, 0.83), 0.32, 0.72),
         "steel": color_mat("steel", (0.32, 0.34, 0.36), 0.38, 0.7),
         "mullion": color_mat("mullion", (0.22, 0.24, 0.26), 0.4, 0.55),
+        "wframe": color_mat("wframe", (0.9, 0.9, 0.88), 0.5, 0.04),
         "tread": color_mat("tread", (0.72, 0.7, 0.66), 0.86, 0.0),
         "sign_fruit": image_mat("sign_fruit", "sign_fruit.png", 0.6, 0.0, clip=True),
         "sign_market": image_mat("sign_market", "sign_market.png", 0.6, 0.0, clip=True),
@@ -802,32 +897,54 @@ def build_dorm(pts, plaque_file, gable_sign, tower_sign, detail_sign, holes):
             sw = f * fh
             place("slab", 0, (wall_v + outer) * 0.5, sw, halfl * 2 - 0.3, 1.85, 0.42)
             for k, lift in enumerate((0.42, 0.82, 1.22)):
-                place("alu" if detailed else "steel", 0, outer, sw + lift, halfl * 2 - 0.5, 0.12, 0.09)
+                place("alu", 0, outer, sw + lift, halfl * 2 - 0.5, 0.12, 0.09)
             posts = bays + 1
             for i in range(posts):
                 uu = -halfl + 0.6 + bay * i
-                place("alu" if detailed else "steel", uu, outer, sw + 0.7, 0.12, 0.12, 1.35)
+                place("alu", uu, outer, sw + 0.7, 0.12, 0.12, 1.35)
         for f in range(floors):
             wc = f * fh + (1.15 if f == floors - 1 else 1.6)
             wh = 1.25 if f == floors - 1 else 1.6
             for i in range(bays):
                 uu = -halfl + 0.6 + bay * (i + 0.5)
-                place("glassw", uu, wall_v + vsign * 0.06, wc, bay * 0.62, 0.04, wh)
-                place("frame", uu, wall_v + vsign * 0.09, wc, bay * 0.7, 0.035, wh + 0.12)
-                if detailed and f >= 1 and i % 2 == 0:
+                if detailed:
+                    place("glassw", uu, wall_v + vsign * 0.06, wc, bay * 0.62, 0.04, wh)
+                    place("frame", uu, wall_v + vsign * 0.09, wc, bay * 0.7, 0.035, wh + 0.12)
+                else:
+                    # 背面没有照片。窗框和栏杆按看得见的长边估，不挂园名。
+                    place("frame", uu, wall_v + vsign * 0.08, wc, bay * 0.78, 0.1, wh + 0.28)
+                    place("glassw", uu, wall_v + vsign * 0.16, wc, bay * 0.56, 0.05, wh)
+                    place("frame", uu, wall_v + vsign * 0.21, wc, 0.09, 0.05, wh * 0.78)
+                if f >= 1 and i % 2 == 0:
                     place("ac", uu + bay * 0.22, wall_v + vsign * 0.55, f * fh + 0.42, 0.7, 0.32, 0.48)
-        # 另一侧也有挑板和栏杆，窗少一档分格，见上面的统一循环。背面没有照片。
 
-    # 没拍到的那一端山墙：只留一列窗，不写园名。
+    # 远端山墙没有照片。浅色砖、带框窗、短阳台和檐口按看得见的一面估。
+    # 不写园名，不加第二座砖塔。砖塔仍只在靠院子的那一端。
     far = -gable_sign
     fu = far * halfl
+    place("tile", fu + far * 0.07, 0, H * 0.47, 0.14, halfw * 1.82, H * 0.9)
+    place("coping", fu + far * 0.38, 0, H - 0.02, 0.72, halfw * 2 + 0.1, 0.32)
+    cols = max(4, int((halfw * 2 - 1.6) / 2.5))
+    spanv = halfw * 2 - 2.2
     for f in range(floors):
-        wc = f * fh + 1.55
-        for shift in (-halfw * 0.45, 0, halfw * 0.45):
-            if abs(shift) > halfw - 1.2:
-                continue
-            place("glassw", fu + far * 0.05, shift, wc, 0.04, 1.15, 1.45)
-            place("frame", fu + far * 0.08, shift, wc, 0.035, 1.3, 1.6)
+        wc = f * fh + (1.05 if f == floors - 1 else 1.5)
+        wh = 1.05 if f == floors - 1 else 1.45
+        for i in range(cols):
+            vv = -spanv * 0.5 + spanv * (i + 0.5) / cols
+            place("frame", fu + far * 0.14, vv, wc, 0.1, 1.65, wh + 0.3)
+            place("glassw", fu + far * 0.22, vv, wc, 0.06, 1.2, wh)
+            place("frame", fu + far * 0.26, vv, wc, 0.05, 0.09, wh * 0.76)
+    for f in range(1, floors):
+        sw = f * fh
+        depth = 1.15
+        outer_u = fu + far * (0.2 + depth)
+        place("slab", fu + far * (0.2 + depth * 0.5), 0, sw, depth, halfw * 2 - 3.1, 0.3)
+        place("alu", outer_u, 0, sw + 0.7, 0.08, halfw * 2 - 3.4, 0.08)
+        place("alu", outer_u, 0, sw + 1.05, 0.08, halfw * 2 - 3.4, 0.07)
+        vv = -(halfw - 1.8)
+        while vv < halfw - 1.7:
+            place("alu", outer_u, vv, sw + 0.68, 0.08, 0.08, 1.1)
+            vv += 1.55
 
     # 屋顶一圈细栏杆。照片里檐口上有一道，间距是估的。
     for vsign in (-1, 1):
@@ -1064,7 +1181,7 @@ def run_one(key):
         objs = bind(shop_materials(), shop_tiles())
         save_and_export(
             "shop_row",
-            "7-ELEVEN 店铺排 978955521。折坡、外廊、楼梯按 2026-12-09 照片估测。背面是简化砖墙。",
+            "7-ELEVEN 店铺排 978955521。临街折坡、店招和右侧楼梯按照片。背面和两端的外廊、窗、栏杆是按临街节奏估的，不挂店招。",
         )
         # save_and_export uses scene objects; pass objs for bbox via global? 
         # bind already linked them. Recompute from scene.
@@ -1081,7 +1198,7 @@ def run_one(key):
             holes=True,
         )
         bind(dorm_materials("plaque_baicao.png"), dorm_tiles())
-        save_and_export("baicaoyuan1", "百草园1 978955533。山墙、砖塔和小方洞按照片，背面和远端山墙是估测。")
+        save_and_export("baicaoyuan1", "百草园1 978955533。朝向店铺的山墙、砖塔和小方洞按照片。背面阳台和远端山墙按这一面估，不写园名，不加第二座塔。")
         _bbox("baicaoyuan1")
     elif key in ("maolin1", "maolin2", "maolin3"):
         spec = {
@@ -1093,7 +1210,7 @@ def run_one(key):
                 1,
                 1,
                 "maolin1",
-                "茂林园1 978955522。朝西的照片里砖塔在东山墙靠院子的北端。西端和背面是估测。",
+                "茂林园1 978955522。砖塔仍在东山墙靠院子的北端。西端和背面的阳台、窗框按东面和长边估，不写园名。",
             ),
             "maolin2": (
                 [(-306.81, -318.76), (-250.06, -314.10), (-251.71, -293.91), (-308.46, -298.56)],
@@ -1101,7 +1218,7 @@ def run_one(key):
                 -1,
                 -1,
                 "maolin2",
-                "茂林园2 978955523。朝西的照片里砖塔在东山墙靠院子的南端。西端是估测。不要和茂林园1对调。",
+                "茂林园2 978955523。砖塔仍在东山墙靠院子的南端，不和茂林园1对调。西端和背面按这一面估，不写园名。",
             ),
             "maolin3": (
                 [(-302.87, -367.05), (-246.12, -362.40), (-247.78, -342.20), (-304.53, -346.86)],
@@ -1109,7 +1226,7 @@ def run_one(key):
                 -1,
                 -1,
                 "maolin3",
-                "茂林园3 978955524。地面照片没有拍到。砖塔按靠南侧院子类推，放在东山墙南端，细部都是估测。",
+                "茂林园3 978955524。整栋没有地面照片，细部都是估测。砖塔仍在东山墙南端。背面和西端按同一套阳台和窗框，不另写园名。",
             ),
         }[key]
         pts, plaque, detail, tower, stem, note = spec
