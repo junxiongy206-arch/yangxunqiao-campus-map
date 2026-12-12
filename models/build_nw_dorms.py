@@ -481,8 +481,8 @@ def build_shop():
     # 墙身跟轮廓走。背面、端部没有近景，就是这堵砖墙，估测。
     add_prism("brick_shop", poly, 0.02, 7.9)
 
-    # 一整段折坡：中间高，两端落到外廊柱。不是连续多折锯齿。矢高是估的。
-    spring, rise, bays = 7.85, 1.55, 1
+    # 一整段折坡：中间高，两端落到外廊柱顶。矢高按立面能看出坡，不是测绘。
+    spring, rise, bays = 7.85, 4.6, 1
     nu, nv = 48, 8
 
     def fold(u):
@@ -553,8 +553,8 @@ def build_shop():
         band.append((
             mesh.verts.new(FRAME.P(u, vmax - 0.05, h)),
             mesh.verts.new(FRAME.P(u, vmax + 0.16, h)),
-            mesh.verts.new(FRAME.P(u, vmax + 0.16, h - 0.62)),
-            mesh.verts.new(FRAME.P(u, vmax - 0.05, h - 0.62)),
+            mesh.verts.new(FRAME.P(u, vmax + 0.16, h - 0.95)),
+            mesh.verts.new(FRAME.P(u, vmax - 0.05, h - 0.95)),
         ))
     for i in range(nu):
         a, b = band[i], band[i + 1]
@@ -971,15 +971,14 @@ def build_mingde():
     # 弧形屋面下的整面玻璃。竖向分格贴在玻璃上，不是前面一排柱子。开间是估的。
     front_v = half_v - 0.02
     # 玻璃顶到两端檐口，中间更高的弧形屋面露在玻璃上方。
-    place("glass", 0.2, front_v, 1.9, half_u * 2 - 0.8, 0.08, 3.45)
-    place("mullion", 0.2, front_v + 0.05, 1.75, half_u * 2 - 1.2, 0.04, 0.07)
-    place("mullion", 0.2, front_v + 0.05, 3.15, half_u * 2 - 1.2, 0.04, 0.07)
+    place("glass", 0.2, front_v, 1.9, half_u * 2 - 0.8, 0.06, 3.45)
+    place("mullion", 0.2, front_v + 0.06, 1.75, half_u * 2 - 1.2, 0.05, 0.1)
+    place("mullion", 0.2, front_v + 0.06, 3.15, half_u * 2 - 1.2, 0.05, 0.1)
     u = -half_u + 0.45
     kind = 0
     banner_slots = []
     while u < half_u - 0.3:
-        mat = "pierdark" if kind % 2 == 0 else "pierred"
-        place(mat, u, front_v + 0.04, 1.9, 0.14, 0.08, 3.5)
+        place("mullion", u, front_v + 0.07, 1.9, 0.1, 0.08, 3.5)
         if kind in (5, 9, 13):
             banner_slots.append(u + 0.7)
         kind += 1
@@ -1031,8 +1030,8 @@ def mingde_materials():
     return {
         "roofmetal": color_mat("roofmetal", (0.22, 0.23, 0.25), 0.38, 0.62),
         "soffitdark": color_mat("soffitdark", (0.16, 0.15, 0.14), 0.8, 0.05),
-        "glass": color_mat("glass", (0.22, 0.28, 0.32), 0.08, 0.35, alpha=0.55),
-        "mullion": color_mat("mullion", (0.72, 0.7, 0.66), 0.45, 0.15),
+        "glass": color_mat("glass", (0.62, 0.74, 0.82), 0.06, 0.2, alpha=0.32),
+        "mullion": color_mat("mullion", (0.9, 0.9, 0.88), 0.4, 0.08),
         "pierdark": color_mat("pierdark", (0.28, 0.26, 0.24), 0.78, 0.02),
         "pierred": color_mat("pierred", (0.48, 0.28, 0.2), 0.76, 0.02),
         "column": color_mat("column", (0.55, 0.57, 0.59), 0.35, 0.55),

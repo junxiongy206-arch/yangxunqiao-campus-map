@@ -169,11 +169,30 @@ def gallery(pts, floors, fh):
         # 端部楼梯间是估的，航拍里宿舍短边有竖向体块。
         put("frame", e["mx"] + e["tx"] * (e["L"] * 0.46), e["mz"] + e["tz"] * (e["L"] * 0.46), floors * fh * 0.48,
             e["tx"], e["tz"], e["nx"], e["nz"], 2.6, 1.35, floors * fh * 0.92)
+        # 廊后的门窗。开间约 3.4 米，按百草园1、茂林园外廊估，没有这栋近景。
+        bay_openings(e, floors, fh)
+
+
+def bay_openings(e, floors, fh):
+    """外廊内侧一排门窗。底层略高，当门；上层是窗。间距是估测。"""
+    nwin = max(4, int(e["L"] / 3.4))
+    span = e["L"] - 1.8
+    ww = min(1.55, span / nwin * 0.62)
+    for i in range(nwin):
+        t = ((i + 0.5) / nwin - 0.5) * span
+        ax = e["mx"] + e["tx"] * t
+        az = e["mz"] + e["tz"] * t
         for f in range(floors):
-            w = f * fh + (1.15 if f == floors - 1 else 1.55)
-            wh = 1.2 if f == floors - 1 else 1.55
-            put("glass", e["mx"] + e["nx"] * 0.06, e["mz"] + e["nz"] * 0.06, w,
-                e["tx"], e["tz"], e["nx"], e["nz"], e["L"] * 0.82, 0.04, wh)
+            if f == 0:
+                w, wh = 1.25, 2.05
+            elif f == floors - 1:
+                w, wh = f * fh + 1.05, 1.15
+            else:
+                w, wh = f * fh + 1.55, 1.5
+            put("frame", ax + e["nx"] * 0.05, az + e["nz"] * 0.05, w,
+                e["tx"], e["tz"], e["nx"], e["nz"], ww + 0.18, 0.06, wh + 0.16)
+            put("glassd", ax + e["nx"] * 0.11, az + e["nz"] * 0.11, w,
+                e["tx"], e["tz"], e["nx"], e["nz"], ww, 0.04, wh)
 
 
 def punched_edge(e, floors, fh):
@@ -272,6 +291,14 @@ def vault_roof(pts, h, rise):
         bmesh.ops.reverse_faces(mesh, faces=faces)
 
 
+def roof_seams(pts, h, n=4):
+    ux, uz, vx, vz, u0, u1, v0, v1 = obb(pts)
+    for i in range(n + 1):
+        u = u0 + (u1 - u0) * i / max(n, 1)
+        x, z = xz(u, (v0 + v1) * 0.5, ux, uz, vx, vz)
+        put("coping", x, z, h, vx, vz, ux, uz, (v1 - v0) * 0.98, 0.22, 0.18)
+
+
 def flat_roof(pts, h):
     prism("roof", pts, h - 0.05, h + 0.08)
 
@@ -330,9 +357,7 @@ def gallery_one(e, floors, fh):
             t = (i / posts - 0.5) * (e["L"] - 1.0)
             put("rail", e["mx"] + e["tx"] * t + e["nx"] * 1.5, e["mz"] + e["tz"] * t + e["nz"] * 1.5, sw + 0.6,
                 e["tx"], e["tz"], e["nx"], e["nz"], 0.09, 0.09, 1.15)
-    for f in range(floors):
-        put("glass", e["mx"] + e["nx"] * 0.06, e["mz"] + e["nz"] * 0.06, f * fh + fh * 0.55,
-            e["tx"], e["tz"], e["nx"], e["nz"], e["L"] * 0.8, 0.05, fh * 0.42)
+    bay_openings(e, floors, fh)
 
 
 def low_block(b, punched_gap=3.4):
@@ -364,9 +389,22 @@ def column_facade(pts, floors, fh, bay=6.2):
             put("framecol", e["mx"] + e["tx"] * t + e["nx"] * 0.48,
                 e["mz"] + e["tz"] * t + e["nz"] * 0.48, floors * fh * 0.48,
                 e["tx"], e["tz"], e["nx"], e["nz"], 0.48, 0.62, floors * fh * 0.92)
+        for i in range(n):
+            tc = ((i + 0.5) / n - 0.5) * span
+            bayw = span / n * 0.7
+            for f in range(floors):
+                w = f * fh + fh * 0.55
+                wh = fh * 0.4
+                wx = e["mx"] + e["tx"] * tc + e["nx"] * 0.16
+                wz = e["mz"] + e["tz"] * tc + e["nz"] * 0.16
+                put("glass", wx, wz, w, e["tx"], e["tz"], e["nx"], e["nz"], bayw, 0.06, wh)
+                put("frame", wx, wz, w, e["tx"], e["tz"], e["nx"], e["nz"], bayw + 0.14, 0.05, wh + 0.12)
+                for sgn in (-1, 1):
+                    put("frame", wx + e["tx"] * sgn * bayw * 0.22, wz + e["nz"] * 0.02, w,
+                        e["tx"], e["tz"], e["nx"], e["nz"], 0.06, 0.07, wh * 0.9)
+                put("frame", wx, wz + e["nz"] * 0.02, w,
+                    e["tx"], e["tz"], e["nx"], e["nz"], bayw * 0.86, 0.07, 0.055)
         for f in range(floors):
-            put("glass", e["mx"] + e["nx"] * 0.14, e["mz"] + e["nz"] * 0.14, f * fh + fh * 0.58,
-                e["tx"], e["tz"], e["nx"], e["nz"], span * 0.98, 0.07, fh * 0.38)
             put("slab", e["mx"] + e["nx"] * 0.42, e["mz"] + e["nz"] * 0.42, f * fh + 0.12,
                 e["tx"], e["tz"], e["nx"], e["nz"], span + 0.4, 0.95, 0.26)
         put("slab", e["mx"] + e["nx"] * 0.7, e["mz"] + e["nz"] * 0.7, floors * fh - 0.2,
@@ -385,10 +423,16 @@ def roof_pv_strips(pts, h, bays, rise, wave=False):
             tri = 1.0 - abs(2 * local - 1.0)
         hh = h + 0.55 + rise * tri
         u = u0 + (u1 - u0) * t
-        for j in range(nv):
-            v = v0 + (v1 - v0) * (j + 0.5) / nv
-            x, z = xz(u, v, ux, uz, vx, vz)
-            put("pv", x, z, hh, ux, uz, vx, vz, (u1 - u0) / nu * 0.82, (v1 - v0) / nv * 0.7, 0.05)
+        x, z = xz(u, (v0 + v1) * 0.5, ux, uz, vx, vz)
+        if tri > 0.86:
+            put("coping", x, z, hh + 0.12, vx, vz, ux, uz, (v1 - v0) * 0.96, 0.22, 0.16)
+        # 坡的下半留浅灰瓦，光伏只铺在坡上段，避免整片死黑。
+        # 只在坡上段留几块光伏，大面仍是浅灰瓦。
+        if tri < 0.72:
+            continue
+        v = v0 + (v1 - v0) * 0.5
+        x, z = xz(u, v, ux, uz, vx, vz)
+        put("pv", x, z, hh + 0.04, ux, uz, vx, vz, (u1 - u0) / nu * 0.46, (v1 - v0) * 0.28, 0.04)
 
 
 def ribbon(b, bays=4, wave=False, rise=3.1):
@@ -439,7 +483,8 @@ def teach_pitch(b):
     body(pts, h - 1.1, "wallpale")
     column_facade(pts, floors, fh, bay=7.2)
     pitched_roof(pts, h - 0.45, 3.6)
-    pv_grid(pts, h + 2.4, 0.5)
+    pv_grid(pts, h + 2.4, 0.28)
+    roof_seams(pts, h + 1.6, 4)
 
 
 def shangde_neighbor(b):
@@ -451,7 +496,8 @@ def shangde_neighbor(b):
     body_upper_inset(pts, 3.2, h - 1.4)
     column_facade(pts, floors, fh, bay=5.4)
     vault_roof(pts, h - 0.7, 3.4)
-    pv_grid(pts, h + 1.8, 0.55)
+    pv_grid(pts, h + 1.8, 0.28)
+    roof_seams(pts, h + 1.2, 5)
 
 
 def body_upper_inset(pts, w0, w1):
@@ -487,29 +533,30 @@ def library(b):
     body(pts, h - 0.3, "wallpale")
     for e in edges_of(pts):
         if e["nz"] > 0.65 and e["L"] > 20:
-            gw = e["L"] * 0.84
-            gh = h * 0.62
-            gc = 5.2 + gh * 0.5
-            # 出挑的深色玻璃幕墙。底层退到幕墙后面。
-            put("glassdark", e["mx"] + e["nx"] * 1.45, e["mz"] + e["nz"] * 1.45, gc,
-                e["tx"], e["tz"], e["nx"], e["nz"], gw, 0.7, gh)
+            gw = e["L"] * 0.9
+            gh = h * 0.66
+            gc = 6.6 + gh * 0.5
+            over = 2.85
+            # 上层整面玻璃出挑，底层退在后面。竖向分格比上一版密。
+            put("glassdark", e["mx"] + e["nx"] * over, e["mz"] + e["nz"] * over, gc,
+                e["tx"], e["tz"], e["nx"], e["nz"], gw, 0.9, gh)
             put("glassd", e["mx"] + e["nx"] * 0.04, e["mz"] + e["nz"] * 0.04, 2.15,
                 e["tx"], e["tz"], e["nx"], e["nz"], gw * 0.9, 0.08, 3.6)
             top = gc + gh * 0.5
             bot = gc - gh * 0.5
-            for yy, th in ((top, 0.55), (bot, 0.42)):
-                put("frame", e["mx"] + e["nx"] * 1.9, e["mz"] + e["nz"] * 1.9, yy,
-                    e["tx"], e["tz"], e["nx"], e["nz"], gw + 1.4, 0.45, th)
-            nfin = max(10, int(gw / 4.4))
+            for yy, th in ((top, 0.62), (bot, 0.48)):
+                put("frame", e["mx"] + e["nx"] * (over + 0.55), e["mz"] + e["nz"] * (over + 0.55), yy,
+                    e["tx"], e["tz"], e["nx"], e["nz"], gw + 1.6, 0.55, th)
+            nfin = max(18, int(gw / 2.05))
             for i in range(nfin):
                 t = (i / (nfin - 1) - 0.5) * gw
-                put("frame", e["mx"] + e["tx"] * t + e["nx"] * 1.9, e["mz"] + e["tz"] * t + e["nz"] * 1.9, gc,
-                    e["tx"], e["tz"], e["nx"], e["nz"], 0.18, 0.42, gh + 0.2)
-            nb = max(3, int(gh / 3.6))
+                put("frame", e["mx"] + e["tx"] * t + e["nx"] * (over + 0.55), e["mz"] + e["tz"] * t + e["nz"] * (over + 0.55), gc,
+                    e["tx"], e["tz"], e["nx"], e["nz"], 0.12, 0.38, gh + 0.15)
+            nb = max(4, int(gh / 2.8))
             for k in range(1, nb):
                 yy = bot + gh * k / nb
-                put("frame", e["mx"] + e["nx"] * 1.88, e["mz"] + e["nz"] * 1.88, yy,
-                    e["tx"], e["tz"], e["nx"], e["nz"], gw, 0.28, 0.14)
+                put("frame", e["mx"] + e["nx"] * (over + 0.5), e["mz"] + e["nz"] * (over + 0.5), yy,
+                    e["tx"], e["tz"], e["nx"], e["nz"], gw, 0.32, 0.1)
             put("deck", e["mx"] + e["nx"] * 4.2, e["mz"] + e["nz"] * 4.2, 1.45,
                 e["tx"], e["tz"], e["nx"], e["nz"], gw * 0.92, 8.2, 0.4)
             for s in range(8):
@@ -523,19 +570,16 @@ def library(b):
                 put("canopy", e["mx"] + e["tx"] * t + e["nx"] * 3.4, e["mz"] + e["tz"] * t + e["nz"] * 3.4, 3.45,
                     e["tx"], e["tz"], e["nx"], e["nz"], 2.4, 2.4, 0.08)
         else:
-            n = max(3, int(e["L"] / 6.5))
+            # 侧面和背面没有近景，按正面的层高做一排分格窗，间距是估测。
+            n = max(3, int(e["L"] / 4.4))
             for i in range(n):
-                t = (i / n - 0.42) * e["L"] * 0.82
-                jitter = (i % 3) * 0.6
-                for f, ww in enumerate((0.85, 1.35, 0.55, 1.05, 0.7)):
-                    put("glass", e["mx"] + e["tx"] * (t + jitter) + e["nx"] * 0.08,
-                        e["mz"] + e["tz"] * (t + jitter) + e["nz"] * 0.08,
-                        4.8 + f * 3.3,
-                        e["tx"], e["tz"], e["nx"], e["nz"], ww, 0.06, ww * 0.9)
-                    put("frame", e["mx"] + e["tx"] * (t + jitter) + e["nx"] * 0.1,
-                        e["mz"] + e["tz"] * (t + jitter) + e["nz"] * 0.1,
-                        4.8 + f * 3.3,
-                        e["tx"], e["tz"], e["nx"], e["nz"], ww + 0.22, 0.05, ww * 0.9 + 0.18)
+                t = ((i + 0.5) / n - 0.5) * (e["L"] - 2.0)
+                for f in range(5):
+                    w = 3.4 + f * 3.5
+                    put("glass", e["mx"] + e["tx"] * t + e["nx"] * 0.1, e["mz"] + e["tz"] * t + e["nz"] * 0.1, w,
+                        e["tx"], e["tz"], e["nx"], e["nz"], 1.7, 0.05, 1.45)
+                    put("frame", e["mx"] + e["tx"] * t + e["nx"] * 0.14, e["mz"] + e["tz"] * t + e["nz"] * 0.14, w,
+                        e["tx"], e["tz"], e["nx"], e["nz"], 1.95, 0.05, 1.68)
     flat_roof(pts, h - 0.05)
     pv_grid(pts, h + 0.18, 0.86)
     ux, uz, vx, vz, u0, u1, v0, v1 = obb(pts)
@@ -556,11 +600,9 @@ def tower(b):
         span = e["L"] - 0.8
         rx, rz = e["nz"], -e["nx"]
         if south:
-            # 画面左三分之一浅色墙，右三分之二深色肋。
-            put("wallpale", e["mx"] + rx * (-span / 3) + e["nx"] * 0.12, e["mz"] + rz * (-span / 3) + e["nz"] * 0.12, h * 0.48,
-                e["tx"], e["tz"], e["nx"], e["nz"], span * 0.34, 0.35, h * 0.9)
+            # 右侧深色肋。左侧不另加实墙板，否则会把常规窗盖住。
             put("darkclad", e["mx"] + rx * (span / 6) + e["nx"] * 0.08, e["mz"] + rz * (span / 6) + e["nz"] * 0.08, h * 0.48,
-                e["tx"], e["tz"], e["nx"], e["nz"], span * 0.66, 0.28, h * 0.9)
+                e["tx"], e["tz"], e["nx"], e["nz"], span * 0.66, 0.22, h * 0.9)
         for i in range(n):
             t = (i + 0.5) / n - 0.5
             wx = e["mx"] + e["tx"] * t * span
@@ -574,10 +616,12 @@ def tower(b):
                     put("glassd", wx + e["nx"] * (-0.05), wz + e["nz"] * (-0.05), w,
                         e["tx"], e["tz"], e["nx"], e["nz"], 0.95, 0.06, fh * 0.55)
                 else:
-                    put("glass", wx + e["nx"] * 0.22, wz + e["nz"] * 0.22, w,
-                        e["tx"], e["tz"], e["nx"], e["nz"], 1.15 if light else 1.35, 0.06, fh * 0.5)
-                    put("frame", wx + e["nx"] * 0.28, wz + e["nz"] * 0.28, w,
-                        e["tx"], e["tz"], e["nx"], e["nz"], 1.4 if light else 1.55, 0.05, fh * 0.62)
+                    proud = 0.28 if light else 0.16
+                    ww = 1.35 if light else 1.2
+                    put("glass", wx + e["nx"] * proud, wz + e["nz"] * proud, w,
+                        e["tx"], e["tz"], e["nx"], e["nz"], ww, 0.05, fh * 0.58)
+                    put("frame", wx + e["nx"] * (proud + 0.06), wz + e["nz"] * (proud + 0.06), w,
+                        e["tx"], e["tz"], e["nx"], e["nz"], ww + 0.22, 0.05, fh * 0.7)
             if dark:
                 put("fin", wx + e["nx"] * 0.55, wz + e["nz"] * 0.55, h * 0.48,
                     e["tx"], e["tz"], e["nx"], e["nz"], 0.28, 0.85, h * 0.92)
@@ -615,16 +659,38 @@ def gym(b):
                 e["tx"], e["tz"], e["nx"], e["nz"], e["L"] * 0.46, 0.2, 3.4)
             put("glassdark", e["mx"] + e["nx"] * 0.5, e["mz"] + e["nz"] * 0.5, h * 0.38,
                 e["tx"], e["tz"], e["nx"], e["nz"], e["L"] * 0.7, 0.12, 1.15)
+            glass_half = e["L"] * 0.24
             for side in (-1, 1):
-                for k in range(6):
-                    t = side * e["L"] * (0.28 + k * 0.035)
-                    put("frame", e["mx"] + e["tx"] * t + e["nx"] * 0.4, e["mz"] + e["tz"] * t + e["nz"] * 0.4, h * 0.55,
-                        e["tx"], e["tz"], e["nx"], e["nz"], 0.35, 0.55, h * 0.72)
-                for s in range(11):
-                    ht = 0.35 + s * (h * 0.55 / 11)
-                    put("tread", e["mx"] + e["tx"] * side * e["L"] * 0.38 + e["nx"] * (0.9 + (10 - s) * 0.38),
-                        e["mz"] + e["tz"] * side * e["L"] * 0.38 + e["nz"] * (0.9 + (10 - s) * 0.38),
-                        ht * 0.5, e["tx"], e["tz"], e["nx"], e["nz"], 2.8, 0.7, ht)
+                for k in range(10):
+                    t = side * (glass_half + 0.55 + k * 0.62)
+                    if abs(t) > e["L"] * 0.47:
+                        break
+                    put("frame", e["mx"] + e["tx"] * t + e["nx"] * 0.48, e["mz"] + e["tz"] * t + e["nz"] * 0.48, h * 0.52,
+                        e["tx"], e["tz"], e["nx"], e["nz"], 0.16, 0.38, h * 0.8)
+                nstep = 16
+                rise_s = (h * 0.62) / nstep
+                run = 0.32
+                width = 2.05
+                along = side * e["L"] * 0.40
+                for s in range(nstep):
+                    out = 1.15 + s * run
+                    top = 0.2 + s * rise_s
+                    put("tread", e["mx"] + e["tx"] * along + e["nx"] * out,
+                        e["mz"] + e["tz"] * along + e["nz"] * out, top - 0.06,
+                        e["tx"], e["tz"], e["nx"], e["nz"], width, run * 0.9, 0.12)
+                for edge in (-width * 0.46, width * 0.46):
+                    for s in range(0, nstep, 2):
+                        out = 1.15 + s * run
+                        top = 0.2 + s * rise_s
+                        put("rail", e["mx"] + e["tx"] * (along + edge) + e["nx"] * out,
+                            e["mz"] + e["tz"] * (along + edge) + e["nz"] * out, top + 0.48,
+                            e["tx"], e["tz"], e["nx"], e["nz"], 0.07, 0.07, 0.95)
+                    for s in range(nstep - 1):
+                        out = 1.15 + (s + 0.5) * run
+                        top = 0.2 + (s + 0.5) * rise_s + 0.92
+                        put("rail", e["mx"] + e["tx"] * (along + edge) + e["nx"] * out,
+                            e["mz"] + e["tz"] * (along + edge) + e["nz"] * out, top,
+                            e["tx"], e["tz"], e["nx"], e["nz"], 0.06, run * 0.95, 0.05)
             for s in range(8):
                 ht = 1.7 - s * 0.21
                 put("tread", e["mx"] + e["nx"] * (2.2 + s * 1.0), e["mz"] + e["nz"] * (2.2 + s * 1.0), ht * 0.5,
@@ -685,13 +751,20 @@ def membrane(b):
     prism("base", pts, 0.02, 1.4)
     for a in range(arches + 1):
         u = u0 + (u1 - u0) * a / arches
-        for j in range(8):
-            tv = (j + 0.5) / 8
+        for j in range(10):
+            tv = (j + 0.5) / 10
             v = v0 + (v1 - v0) * tv
             edge = math.sin(tv * math.pi)
-            hh = 1.1 + (b["height"] - 1.4) * edge
+            hh = 1.2 + (b["height"] - 1.5) * edge
             x, z = xz(u, v, ux, uz, vx, vz)
-            put("framecol", x, z, hh, vx, vz, ux, uz, (v1 - v0) / 8 * 0.55, 0.35, 0.45)
+            put("framecol", x, z, hh, vx, vz, ux, uz, (v1 - v0) / 10 * 0.7, 0.28, 0.55)
+    # 短边只加一排窗，不挡拱脚。跨数仍是估测。
+    for v, sgn in ((v0, -1), (v1, 1)):
+        for i in range(8):
+            u = u0 + (u1 - u0) * (i + 0.5) / 8
+            x, z = xz(u, v + sgn * 0.35, ux, uz, vx, vz)
+            put("glass", x, z, 2.3, ux, uz, vx, vz, (u1 - u0) / 8 * 0.5, 0.08, 1.8)
+            put("frame", x, z, 2.3, ux, uz, vx, vz, (u1 - u0) / 8 * 0.62, 0.1, 2.05)
 
 
 def badminton(b):
@@ -701,8 +774,13 @@ def badminton(b):
     column_facade(pts, 2, h * 0.36, bay=8.0)
     for e in edges_of(pts):
         if e["L"] < 16:
-            put("glassdark", e["mx"] + e["nx"] * 0.08, e["mz"] + e["nz"] * 0.08, h * 0.4,
-                e["tx"], e["tz"], e["nx"], e["nz"], e["L"] * 0.45, 0.08, h * 0.35)
+            n = max(2, int(e["L"] / 4.2))
+            for i in range(n):
+                t = ((i + 0.5) / n - 0.5) * (e["L"] - 1.4)
+                put("glass", e["mx"] + e["tx"] * t + e["nx"] * 0.12, e["mz"] + e["tz"] * t + e["nz"] * 0.12, h * 0.42,
+                    e["tx"], e["tz"], e["nx"], e["nz"], 1.8, 0.06, h * 0.32)
+                put("frame", e["mx"] + e["tx"] * t + e["nx"] * 0.16, e["mz"] + e["tz"] * t + e["nz"] * 0.16, h * 0.42,
+                    e["tx"], e["tz"], e["nx"], e["nz"], 2.05, 0.06, h * 0.36)
             continue
         n = max(4, int(e["L"] / 7))
         for i in range(n):
@@ -723,8 +801,10 @@ def hall3(b):
     floors = b.get("levels") or 3
     fh = h / floors
     body(pts, h - 0.6, "wallpale")
-    column_facade(pts, floors, fh, bay=5.5)
-    pitched_roof(pts, h - 0.2, 2.2)
+    column_facade(pts, floors, fh, bay=4.6)
+    pitched_roof(pts, h - 0.2, 2.4)
+    roof_seams(pts, h + 0.9, 5)
+    put_eave(pts, h - 0.15)
     parapet(pts, h - 0.3)
 
 
@@ -790,7 +870,7 @@ def materials(seed=0):
         "slab": color_mat("slab", (0.78, 0.78, 0.76), 0.84, 0.02),
         "rail": color_mat("rail", (0.35, 0.37, 0.4), 0.35, 0.7),
         "coping": color_mat("coping", (0.45, 0.46, 0.47), 0.7, 0.05),
-        "roof": color_mat("roof", (0.55, 0.56, 0.57), 0.6, 0.08),
+        "roof": color_mat("roof", (0.86, 0.87, 0.86), 0.7, 0.02),
         "pv": color_mat("pv", (0.1, 0.13, 0.16), 0.35, 0.45),
         "fin": color_mat("fin", (0.22, 0.24, 0.27), 0.45, 0.3),
         "tread": color_mat("tread", (0.74, 0.72, 0.68), 0.88, 0.0),
@@ -820,10 +900,10 @@ def build_one(b):
     mass = b.get("massing")
     if bid in ("978955535", "978955536", "978955537", "978955538", "978955539", "978955540"):
         low_gallery(b)
-        note = "东北三层。航拍能看到外廊和端部，没有近景，开间和哪一侧有外廊是估测。不挂园名。"
+        note = "东北三层。外廊只做在最长一侧，朝向是估测。廊后门窗按百草园、茂林约 3.4 米开间估。不挂园名。"
     elif mass == "dorm_gallery" or (b.get("name") or "").find("宿舍") >= 0:
         dorm(b)
-        note = "未具名宿舍。长边外廊、栏杆和层间板按西北宿舍的做法类推，没有园名。背面开间是估测。"
+        note = "未具名宿舍。外廊后的门窗按百草园1、茂林园约 3.4 米开间估测，不挂园名。短边窗也是估测。"
     elif bid == "978955552":
         low_gallery(b)
         note = "西侧低层大屋。两层，长边外廊和端部是按宿舍类推的估测。不开店招，不挂名。"
@@ -836,7 +916,7 @@ def build_one(b):
             "978955550": (3, False, 3.6),
         }[bid]
         ribbon(b, bays=kind[0], wave=kind[1], rise=kind[2])
-        note = "折线或波浪斜屋顶、光伏、横向窗带和立面柱。分跨和柱距没有逐栋测绘。尚学园不编号。"
+        note = "浅灰分段坡屋顶，坡上段有光伏，立面是分格窗和柱。分跨和柱距没有逐栋测绘。尚学园不编号。"
     elif bid in ("978955546", "978955547", "978955548"):
         teach_pitch(b)
         note = "斜屋顶教学楼。窗带和屋脊按航拍类推，细部是估测。不挂园名。"
@@ -851,19 +931,19 @@ def build_one(b):
         note = "贺田图书馆。朝湖一侧玻璃幕墙、竖肋、宽台阶和平台；屋顶光伏和中央天窗。侧面小窗是估测。馆名不改。"
     elif mass == "lake_tower" or bid == "978955545":
         tower(b)
-        note = "湖边塔楼。长边约三分之一浅色窗、三分之二深色竖肋，顶部开敞构架。另一面按这一面简化。层高按 43 米均分，是估测。"
+        note = "湖边塔楼。朝南左侧约三分之一是浅色墙和常规窗，右侧深色竖肋，顶部开敞构架。另外三面按常规窗简化。层高按 43 米均分，是估测。"
     elif mass == "gym_hall" or bid == "978955564":
         gym(b)
         note = "体育馆。南面大台阶和中段横向玻璃，屋顶北半光伏。台阶宽度和光伏分界是估测。"
     elif mass == "membrane_arch" or bid == "978955561":
         membrane(b)
-        note = "白色拱形膜结构。拱数按航拍形体估，不是测绘。名称仍是推定。"
+        note = "白色拱形膜结构。六跨是按航拍估的，不是测绘。短边窗是估测。名称仍是推定。"
     elif mass == "light_hall" or bid == "est-badminton-hall":
         badminton(b)
         note = "羽毛球馆。高侧窗和浅拱顶，按航拍形体，细部是估测。名称不改。"
     elif bid == "978955560":
         hall3(b)
-        note = "南侧三层未具名。横向窗带，没有牌匾。开间是估测。"
+        note = "南侧三层未具名。分格窗、浅坡顶和屋面分缝。没有牌匾。开间和屋脊分缝是估测。"
     else:
         low_block(b)
         note = "没有单独近景，按层数做点窗。估测。"

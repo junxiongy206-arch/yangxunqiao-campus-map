@@ -203,6 +203,10 @@ def add_window_u(u0, u1, w0, w1, v_outer, inward):
     place("wframe", u1 - ft * 0.5, fv, wc, ft, 0.05, w1 - w0)
     place("wframe", uc, fv, w1 - ft * 0.5, u1 - u0, 0.05, ft)
     place("wframe", uc, fv, w0 + ft * 0.5, u1 - u0, 0.05, ft)
+    if uw > 0.7:
+        place("wframe", uc, fv, wc, 0.045, 0.04, max(wh, 0.08))
+    if wh > 0.65:
+        place("wframe", uc, fv, wc, max(uw, 0.08), 0.04, 0.045)
     rv0 = v_outer + inward * 0.02
     rc = (rv0 + gv) * 0.5
     rt = abs(gv - rv0)
@@ -229,6 +233,10 @@ def add_window_v(v0, v1, w0, w1, u_outer, inward):
     place("wframe", fu, v1 - ft * 0.5, wc, 0.05, ft, w1 - w0)
     place("wframe", fu, vc, w1 - ft * 0.5, 0.05, v1 - v0, ft)
     place("wframe", fu, vc, w0 + ft * 0.5, 0.05, v1 - v0, ft)
+    if vw > 0.7:
+        place("wframe", fu, vc, wc, 0.04, 0.045, max(wh, 0.08))
+    if wh > 0.65:
+        place("wframe", fu, vc, wc, 0.04, max(vw, 0.08), 0.045)
 
 
 def wall_u(mat, u0, u1, v_outer, inward, thick, z0, z1, hole_zs, win):
@@ -626,6 +634,15 @@ def build():
     u_back = HALFL - VOID_DEPTH
     for hole in (south_hole, north_hole):
         hv0, hv1 = hole
+        hc = (hv0 + hv1) * 0.5
+        hw = (hv1 - hv0) - 0.4
+        hh = (HOLE_HEAD - HOLE_SILL) - 0.35
+        wc = (HOLE_SILL + HOLE_HEAD) * 0.5
+        place("glass", HALFL - 0.22, hc, wc, 0.03, hw, hh)
+        place("wframe", HALFL - 0.18, hc, wc, 0.04, 0.06, hh)
+        place("wframe", HALFL - 0.18, hc, wc, 0.04, hw * 0.72, 0.06)
+        place("wframe", HALFL - 0.18, hc - hw * 0.22, wc, 0.04, 0.05, hh * 0.92)
+        place("wframe", HALFL - 0.18, hc + hw * 0.22, wc, 0.04, 0.05, hh * 0.92)
         # 侧壁，能看见分格和进深
         place("tile", (u_back + u_inner) * 0.5, hv0 + 0.08, (HOLE_SILL + HOLE_HEAD) * 0.5, u_inner - u_back, 0.16, HOLE_HEAD - HOLE_SILL)
         place("tile", (u_back + u_inner) * 0.5, hv1 - 0.08, (HOLE_SILL + HOLE_HEAD) * 0.5, u_inner - u_back, 0.16, HOLE_HEAD - HOLE_SILL)
