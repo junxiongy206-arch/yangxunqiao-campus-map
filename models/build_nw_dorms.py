@@ -481,8 +481,8 @@ def build_shop():
     # 墙身跟轮廓走。背面、端部没有近景，就是这堵砖墙，估测。
     add_prism("brick_shop", poly, 0.02, 7.9)
 
-    # 折坡屋面。矢高、分跨按地面仰视估，不是屋面测量。
-    spring, rise, bays = 8.22, 0.85, 4
+    # 一整段折坡：中间高，两端落到外廊柱。不是连续多折锯齿。矢高是估的。
+    spring, rise, bays = 7.85, 1.55, 1
     nu, nv = 48, 8
 
     def fold(u):
@@ -604,14 +604,14 @@ def build_shop():
         sw = min(7.4, span * 0.78)
         place("glass", uc, 0.1, 1.72, sw * 0.92, 0.04, 2.35)
         # 牌子伸到柱子前面，避免字被方柱挡住。
-        place(mat, uc, 2.45, 3.05, max(sw, 8.2), 0.08, 1.55)
+        place(mat, uc, 2.45, 2.95, max(sw, 8.6), 0.1, 1.9)
         u0, u1 = uc - max(sw, 8.2) * 0.5, uc + max(sw, 8.2) * 0.5
         decal_uv(
             mat,
             # 立方体法线因 det<0 和几何朝向相反，朝外的那面 nv 为负。两面都贴，避免只贴到墙里。
             lambda nu, nv, nw: abs(nv) > 0.6,
             lambda u, v, a=u0, b=u1: (b - u) / (b - a),
-            lambda w, lo=3.05 - 0.78, hi=3.05 + 0.78: (w - lo) / (hi - lo),
+            lambda w, lo=2.95 - 0.95, hi=2.95 + 0.95: (w - lo) / (hi - lo),
         )
     pier = u_right
     while pier < u_left + 0.2:
@@ -796,17 +796,17 @@ def build_dorm(pts, plaque_file, gable_sign, tower_sign, detail_sign, holes):
     bay = (halfl * 2 - 1.2) / bays
     for vsign in (1, -1):
         wall_v = vsign * halfw
-        outer = wall_v + vsign * 1.12
+        outer = wall_v + vsign * 1.55
         detailed = vsign == detail_sign
         for f in range(1, floors):
             sw = f * fh
-            place("slab", 0, (wall_v + outer) * 0.5, sw, halfl * 2 - 0.4, 1.35, 0.22)
-            for k, lift in enumerate((0.38, 0.72, 1.08)):
-                place("alu" if detailed else "steel", 0, outer, sw + lift, halfl * 2 - 0.6, 0.07, 0.055)
+            place("slab", 0, (wall_v + outer) * 0.5, sw, halfl * 2 - 0.3, 1.85, 0.42)
+            for k, lift in enumerate((0.42, 0.82, 1.22)):
+                place("alu" if detailed else "steel", 0, outer, sw + lift, halfl * 2 - 0.5, 0.12, 0.09)
             posts = bays + 1
             for i in range(posts):
                 uu = -halfl + 0.6 + bay * i
-                place("alu" if detailed else "steel", uu, outer, sw + 0.62, 0.07, 0.07, 1.15)
+                place("alu" if detailed else "steel", uu, outer, sw + 0.7, 0.12, 0.12, 1.35)
         for f in range(floors):
             wc = f * fh + (1.15 if f == floors - 1 else 1.6)
             wh = 1.25 if f == floors - 1 else 1.6
@@ -909,12 +909,12 @@ def build_mingde():
     global FRAME
     # +u 北，+v 东。东立面是照片里的正面。画面左侧（南）是「明德书院」竖牌。
     # 正面收到两栋东山墙附近，避免亭缩在院子深处。中心仍在两栋之间，不是新轮廓。
-    FRAME = Frame(-261.5, -282.2, 0.0, -1.0, 1.0, 0.0)
-    half_u, half_v = 9.0, 6.6
+    FRAME = Frame(-261.2, -282.2, 0.0, -1.0, 1.0, 0.0)
+    half_u, half_v = 9.6, 7.0
     nu = 28
 
     def hh(u):
-        return 4.15 + 1.85 * math.cos(u / half_u * math.pi * 0.5)
+        return 3.55 + 2.7 * math.cos(u / half_u * math.pi * 0.5)
 
     def curved(mat, drop, v0, v1, nv=5):
         mesh = bm(mat)
@@ -968,21 +968,22 @@ def build_mingde():
     for usign, u in ((-1, -half_u), (1, half_u)):
         place("roofmetal", u, 0, (hh(u) + 3.4) * 0.5, 0.16, half_v * 2 + 0.4, hh(u) - 3.4)
 
-    # 整面玻璃幕墙，夹深色和棕红竖条。不是一排圆柱加窄玻璃。开间是估的。
-    front_v = half_v - 0.05
-    place("glass", 0.4, front_v, 2.55, half_u * 2 - 1.2, 0.06, 4.7)
-    u = -half_u + 0.35
+    # 弧形屋面下的整面玻璃。竖向分格贴在玻璃上，不是前面一排柱子。开间是估的。
+    front_v = half_v - 0.02
+    # 玻璃顶到两端檐口，中间更高的弧形屋面露在玻璃上方。
+    place("glass", 0.2, front_v, 1.9, half_u * 2 - 0.8, 0.08, 3.45)
+    place("mullion", 0.2, front_v + 0.05, 1.75, half_u * 2 - 1.2, 0.04, 0.07)
+    place("mullion", 0.2, front_v + 0.05, 3.15, half_u * 2 - 1.2, 0.04, 0.07)
+    u = -half_u + 0.45
     kind = 0
     banner_slots = []
-    while u < half_u - 0.2:
-        if kind % 2 == 0:
-            place("pierdark", u, front_v + 0.08, 2.7, 0.42, 0.28, 5.15)
-        else:
-            place("pierred", u, front_v + 0.08, 2.7, 0.36, 0.24, 5.15)
-        if kind in (4, 7, 10):
-            banner_slots.append(u + 0.85)
+    while u < half_u - 0.3:
+        mat = "pierdark" if kind % 2 == 0 else "pierred"
+        place(mat, u, front_v + 0.04, 1.9, 0.14, 0.08, 3.5)
+        if kind in (5, 9, 13):
+            banner_slots.append(u + 0.7)
         kind += 1
-        u += 1.55
+        u += 1.15
     # 南侧门旁竖牌。画面左侧是南，也就是 -u。
     place("plaque", -6.9, front_v + 0.16, 2.2, 0.78, 0.06, 2.5)
     decal_uv(
@@ -994,15 +995,15 @@ def build_mingde():
     # 只把读清的「愿你在明哲」写在横幅上。别的横幅句子没逐条抄，做成素的紫色。
     if banner_slots:
         bu = banner_slots[0]
-        place("banner", bu, front_v + 0.2, 2.45, 0.95, 0.04, 3.3)
+        place("banner", bu, front_v + 0.12, 1.85, 0.85, 0.03, 2.6)
         decal_uv(
             "banner",
             lambda nu, nv, nw: abs(nv) > 0.5,
             lambda u, v, c=bu: (u - (c - 0.48)) / 0.95,
-            lambda w: (w - (2.45 - 1.65)) / 3.3,
+            lambda w: (w - (1.85 - 1.3)) / 2.6,
         )
         for bu in banner_slots[1:]:
-            place("bannerplain", bu, front_v + 0.2, 2.45, 0.95, 0.04, 3.3)
+            place("bannerplain", bu, front_v + 0.12, 1.85, 0.85, 0.03, 2.6)
 
     # 侧面和背面没拍全，用同一套玻璃和深色竖条收一下，不开横幅。
     for usign, u in ((-1, -half_u + 0.1), (1, half_u - 0.1)):
@@ -1030,7 +1031,8 @@ def mingde_materials():
     return {
         "roofmetal": color_mat("roofmetal", (0.22, 0.23, 0.25), 0.38, 0.62),
         "soffitdark": color_mat("soffitdark", (0.16, 0.15, 0.14), 0.8, 0.05),
-        "glass": color_mat("glass", (0.55, 0.68, 0.78), 0.05, 0.18, alpha=0.32),
+        "glass": color_mat("glass", (0.22, 0.28, 0.32), 0.08, 0.35, alpha=0.55),
+        "mullion": color_mat("mullion", (0.72, 0.7, 0.66), 0.45, 0.15),
         "pierdark": color_mat("pierdark", (0.28, 0.26, 0.24), 0.78, 0.02),
         "pierred": color_mat("pierred", (0.48, 0.28, 0.2), 0.76, 0.02),
         "column": color_mat("column", (0.55, 0.57, 0.59), 0.35, 0.55),
