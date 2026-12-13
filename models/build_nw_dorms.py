@@ -836,6 +836,20 @@ def build_dorm(pts, plaque_file, gable_sign, tower_sign, detail_sign, holes):
     pc_v = (beige_v0 + beige_v1) * 0.5
     pc_w = H * 0.58
     place("plaque", skin_u + gable_sign * 0.06, pc_v, pc_w, 0.03, pw, ph)
+    # 塔旁边的米色山墙。照片里是砖墙加窗，不是一整块素墙。窗距按长边估。
+    beige_span = max(beige_v1 - beige_v0, 2.0)
+    n_gable = max(2, int(beige_span / 3.3))
+    for i in range(n_gable):
+        vv = beige_v0 + beige_span * (i + 0.5) / n_gable
+        if abs(vv - pc_v) < pw * 0.85:
+            continue
+        for f in range(floors):
+            wc = f * fh + (1.12 if f == floors - 1 else 1.55)
+            wh = 1.12 if f == floors - 1 else 1.42
+            place("frame", skin_u + gable_sign * 0.1, vv, wc, 0.12, 1.28, wh + 0.26)
+            place("glassw", skin_u + gable_sign * 0.18, vv, wc, 0.05, 0.92, wh)
+            place("frame", skin_u + gable_sign * 0.22, vv, wc, 0.04, 0.08, wh * 0.72)
+            place("slab", skin_u + gable_sign * 0.16, vv, wc - wh * 0.55, 0.22, 1.42, 0.1)
     decal_uv(
         "plaque",
         lambda nu, nv, nw, gs=gable_sign: nu * gs > 0.5,
@@ -907,15 +921,12 @@ def build_dorm(pts, plaque_file, gable_sign, tower_sign, detail_sign, holes):
             wh = 1.25 if f == floors - 1 else 1.6
             for i in range(bays):
                 uu = -halfl + 0.6 + bay * (i + 0.5)
-                if detailed:
-                    place("glassw", uu, wall_v + vsign * 0.06, wc, bay * 0.62, 0.04, wh)
-                    place("frame", uu, wall_v + vsign * 0.09, wc, bay * 0.7, 0.035, wh + 0.12)
-                else:
-                    # 背面没有照片。窗框和栏杆按看得见的长边估，不挂园名。
-                    place("frame", uu, wall_v + vsign * 0.08, wc, bay * 0.78, 0.1, wh + 0.28)
-                    place("glassw", uu, wall_v + vsign * 0.16, wc, bay * 0.56, 0.05, wh)
-                    place("frame", uu, wall_v + vsign * 0.21, wc, 0.09, 0.05, wh * 0.78)
-                if f >= 1 and i % 2 == 0:
+                # 外廊后的开口。框探出墙，玻璃在框外，避免看成浅色实块。
+                place("frame", uu, wall_v + vsign * 0.08, wc, bay * 0.76, 0.12, wh + 0.26)
+                place("glassw", uu, wall_v + vsign * 0.18, wc, bay * 0.54, 0.05, wh * 0.84)
+                place("frame", uu, wall_v + vsign * 0.24, wc, 0.08, 0.05, wh * 0.7)
+                place("slab", uu, wall_v + vsign * 0.14, wc - wh * 0.55, bay * 0.68, 0.2, 0.08)
+                if detailed and f >= 1 and i % 2 == 0:
                     place("ac", uu + bay * 0.22, wall_v + vsign * 0.55, f * fh + 0.42, 0.7, 0.32, 0.48)
 
     # 远端山墙没有照片。浅色砖、带框窗、短阳台和檐口按看得见的一面估。
@@ -1198,7 +1209,7 @@ def run_one(key):
             holes=True,
         )
         bind(dorm_materials("plaque_baicao.png"), dorm_tiles())
-        save_and_export("baicaoyuan1", "百草园1 978955533。朝向店铺的山墙、砖塔和小方洞按照片。背面阳台和远端山墙按这一面估，不写园名，不加第二座塔。")
+        save_and_export("baicaoyuan1", "百草园1 978955533。砖塔、小方洞和米色墙按照片。外廊后的窗加了框。背面和远端山墙按这一面估，不写园名，不加第二座塔。")
         _bbox("baicaoyuan1")
     elif key in ("maolin1", "maolin2", "maolin3"):
         spec = {
@@ -1210,7 +1221,7 @@ def run_one(key):
                 1,
                 1,
                 "maolin1",
-                "茂林园1 978955522。砖塔仍在东山墙靠院子的北端。西端和背面的阳台、窗框按东面和长边估，不写园名。",
+                "茂林园1 978955522。砖塔仍在东山墙北端。塔旁米色山墙补了带框窗，按照片里塔旁边的米色墙。西端按这一面估，不写园名。",
             ),
             "maolin2": (
                 [(-306.81, -318.76), (-250.06, -314.10), (-251.71, -293.91), (-308.46, -298.56)],
@@ -1218,7 +1229,7 @@ def run_one(key):
                 -1,
                 -1,
                 "maolin2",
-                "茂林园2 978955523。砖塔仍在东山墙靠院子的南端，不和茂林园1对调。西端和背面按这一面估，不写园名。",
+                "茂林园2 978955523。砖塔仍在东山墙南端，不和茂林园1对调。塔旁米色山墙和外廊后的窗框按茂林园1这一面。西端是估测。",
             ),
             "maolin3": (
                 [(-302.87, -367.05), (-246.12, -362.40), (-247.78, -342.20), (-304.53, -346.86)],
@@ -1226,7 +1237,7 @@ def run_one(key):
                 -1,
                 -1,
                 "maolin3",
-                "茂林园3 978955524。整栋没有地面照片，细部都是估测。砖塔仍在东山墙南端。背面和西端按同一套阳台和窗框，不另写园名。",
+                "茂林园3 978955524。整栋没有地面照片，细部都是估测。砖塔仍在东山墙南端。米色山墙的窗按茂林园1、2 这一面估，不另写园名。",
             ),
         }[key]
         pts, plaque, detail, tower, stem, note = spec

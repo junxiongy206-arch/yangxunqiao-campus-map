@@ -1114,26 +1114,54 @@ def badminton(b):
             put("slab", e["mx"] + e["nx"] * 0.6, e["mz"] + e["nz"] * 0.6, h * 0.74,
                 e["tx"], e["tz"], e["nx"], e["nz"], e["L"] * 0.96, 1.15, 0.28)
             continue
-        n = max(4, int(e["L"] / 7.5))
-        span = e["L"] * 0.9
+        n = max(6, int(e["L"] / 8.0))
+        span = e["L"] * 0.92
+        bw = span / n * 0.78
         for i in range(n):
             t = ((i + 0.5) / n - 0.5) * span
             wx = e["mx"] + e["tx"] * t
             wz = e["mz"] + e["tz"] * t
-            bw = min(4.2, span / n * 0.7)
-            wy, wh = h * 0.62, 1.45
-            put("frame", wx + e["nx"] * 0.12, wz + e["nz"] * 0.12, wy,
-                e["tx"], e["tz"], e["nx"], e["nz"], bw + 0.48, 0.16, wh + 0.42)
-            put("glassd", wx + e["nx"] * 0.3, wz + e["nz"] * 0.3, wy,
-                e["tx"], e["tz"], e["nx"], e["nz"], bw * 0.84, 0.08, wh * 0.78)
-            put("frame", wx + e["nx"] * 0.38, wz + e["nz"] * 0.38, wy,
-                e["tx"], e["tz"], e["nx"], e["nz"], 0.09, 0.06, wh * 0.62)
-            put("slab", wx + e["nx"] * 0.26, wz + e["nz"] * 0.26, wy - wh * 0.55,
-                e["tx"], e["tz"], e["nx"], e["nz"], bw + 0.25, 0.4, 0.12)
+            for wy, wh in ((h * 0.20, 2.05), (h * 0.56, 2.15)):
+                put("frame", wx + e["nx"] * 0.14, wz + e["nz"] * 0.14, wy,
+                    e["tx"], e["tz"], e["nx"], e["nz"], bw + 0.36, 0.16, wh + 0.32)
+                put("glassd", wx + e["nx"] * 0.32, wz + e["nz"] * 0.32, wy,
+                    e["tx"], e["tz"], e["nx"], e["nz"], bw * 0.82, 0.08, wh * 0.78)
+                put("frame", wx + e["nx"] * 0.4, wz + e["nz"] * 0.4, wy,
+                    e["tx"], e["tz"], e["nx"], e["nz"], 0.1, 0.06, wh * 0.66)
+                put("slab", wx + e["nx"] * 0.24, wz + e["nz"] * 0.24, wy - wh * 0.52,
+                    e["tx"], e["tz"], e["nx"], e["nz"], bw + 0.2, 0.36, 0.12)
         put("slab", e["mx"] + e["nx"] * 0.65, e["mz"] + e["nz"] * 0.65, h * 0.78,
             e["tx"], e["tz"], e["nx"], e["nz"], e["L"] * 0.98, 1.2, 0.3)
     vault_roof(pts, h * 0.78, 3.8)
     ux, uz, vx, vz, u0, u1, v0, v1 = obb(pts)
+    # 墙只到拱脚下面。从端部看，拱下是透空。补到拱曲线，端部带框开口仍留在下面。
+    end_mesh = bm("stone")
+    end_faces = []
+    for u_end, outward in ((u0, -1.0), (u1, 1.0)):
+        u = u_end - outward * 0.2
+        steps = 28
+        base = h * 0.70
+        cols = []
+        for j in range(steps + 1):
+            t = j / steps
+            v = v0 + (v1 - v0) * t
+            hh = h * 0.78 + 0.25 + 3.8 * math.sin(t * math.pi)
+            x, z = xz(u, v, ux, uz, vx, vz)
+            cols.append((
+                end_mesh.verts.new(P(x, z, base)),
+                end_mesh.verts.new(P(x, z, max(hh, base + 0.08))),
+            ))
+        for j in range(steps):
+            bot, top = cols[j]
+            bot2, top2 = cols[j + 1]
+            end_faces.append(end_mesh.faces.new((bot, top, top2, bot2)))
+    end_mesh.normal_update()
+    if end_faces:
+        nrm = end_faces[0].normal
+        # 第一块在 u0，朝外是 -u。法线若朝里就翻面。
+        out_x, out_y = -ux, uz
+        if nrm.x * out_x + nrm.y * out_y < 0:
+            bmesh.ops.reverse_faces(end_mesh, faces=end_faces)
     for i in range(7):
         u = u0 + (u1 - u0) * (i + 0.5) / 7
         # 只留在拱冠。靠檐口的短条会在侧影上探出屋面，看着像悬空。
@@ -1295,7 +1323,7 @@ def build_one(b):
         note = "白色拱形膜结构。拱上的深色分缝贴在膜面上，不悬空。六跨是估测。名称仍是推定。"
     elif mass == "light_hall" or bid == "est-badminton-hall":
         badminton(b)
-        note = "羽毛球馆。长边上横带用深色玻璃和浅色框。拱冠分缝贴在屋面，不伸到檐口外。轮廓不改。细部是估测。"
+        note = "羽毛球馆。长边上下两道横带都是深色玻璃加浅色框。端部带框开口保留，拱端补到拱曲线下。拱冠分缝贴在屋面。轮廓不改。细部是估测。"
     elif bid == "978955560":
         hall3(b)
         note = "南侧三层未具名。窗框和中挺加厚，分缝贴在坡面上。没有牌匾。开间和屋脊分缝是估测。"
