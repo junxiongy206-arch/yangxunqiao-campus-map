@@ -619,7 +619,7 @@ def edges_winding(pts):
     return edges
 
 
-def column_facade(pts, floors, fh, bay=6.2, winding=False):
+def column_facade(pts, floors, fh, bay=6.2, winding=False, clear=False):
     edges = edges_winding(pts) if winding else edges_of(pts)
     if not edges:
         return
@@ -636,16 +636,27 @@ def column_facade(pts, floors, fh, bay=6.2, winding=False):
             bayw = span / n * 0.7
             for f in range(floors):
                 w = f * fh + fh * 0.55
-                wh = fh * 0.4
+                wh = fh * (0.5 if clear else 0.4)
                 wx = e["mx"] + e["tx"] * tc + e["nx"] * 0.16
                 wz = e["mz"] + e["tz"] * tc + e["nz"] * 0.16
-                put("glass", wx, wz, w, e["tx"], e["tz"], e["nx"], e["nz"], bayw, 0.06, wh)
-                put("frame", wx, wz, w, e["tx"], e["tz"], e["nx"], e["nz"], bayw + 0.14, 0.05, wh + 0.12)
-                for sgn in (-1, 1):
-                    put("frame", wx + e["tx"] * sgn * bayw * 0.22, wz + e["nz"] * 0.02, w,
-                        e["tx"], e["tz"], e["nx"], e["nz"], 0.06, 0.07, wh * 0.9)
-                put("frame", wx, wz + e["nz"] * 0.02, w,
-                    e["tx"], e["tz"], e["nx"], e["nz"], bayw * 0.86, 0.07, 0.055)
+                if clear:
+                    # 窗框探出墙面，玻璃在框外，中挺能在中距离看见。开间仍按柱距。
+                    put("frame", wx, wz, w, e["tx"], e["tz"], e["nx"], e["nz"], bayw + 0.42, 0.16, wh + 0.32)
+                    gx = wx + e["nx"] * 0.16
+                    gz = wz + e["nz"] * 0.16
+                    put("glass", gx, gz, w, e["tx"], e["tz"], e["nx"], e["nz"], bayw * 0.82, 0.07, wh * 0.78)
+                    put("frame", gx + e["nx"] * 0.06, gz + e["nz"] * 0.06, w,
+                        e["tx"], e["tz"], e["nx"], e["nz"], 0.1, 0.06, wh * 0.66)
+                    put("frame", gx + e["nx"] * 0.06, gz + e["nz"] * 0.06, w,
+                        e["tx"], e["tz"], e["nx"], e["nz"], bayw * 0.66, 0.06, 0.09)
+                else:
+                    put("glass", wx, wz, w, e["tx"], e["tz"], e["nx"], e["nz"], bayw, 0.06, wh)
+                    put("frame", wx, wz, w, e["tx"], e["tz"], e["nx"], e["nz"], bayw + 0.14, 0.05, wh + 0.12)
+                    for sgn in (-1, 1):
+                        put("frame", wx + e["tx"] * sgn * bayw * 0.22, wz + e["nz"] * 0.02, w,
+                            e["tx"], e["tz"], e["nx"], e["nz"], 0.06, 0.07, wh * 0.9)
+                    put("frame", wx, wz + e["nz"] * 0.02, w,
+                        e["tx"], e["tz"], e["nx"], e["nz"], bayw * 0.86, 0.07, 0.055)
         for f in range(floors):
             put("slab", e["mx"] + e["nx"] * 0.42, e["mz"] + e["nz"] * 0.42, f * fh + 0.12,
                 e["tx"], e["tz"], e["nx"], e["nz"], span + 0.4, 0.95, 0.26)
@@ -690,7 +701,7 @@ def ribbon(b, bays=4, wave=False, rise=3.1):
     floors = b.get("levels") or 5
     fh = h / max(floors, 1)
     body(pts, h - 0.8, "wallpale")
-    column_facade(pts, floors, fh, bay=6.0)
+    column_facade(pts, floors, fh, bay=6.0, clear=True)
     if wave:
         wave_roof(pts, h - 0.35, bays, rise)
     else:
@@ -738,7 +749,8 @@ def teach_pitch(b):
     fh = h / max(floors, 1)
     body(pts, h - 1.1, "wallpale")
     # 978955548 是凹折角。质心法线会把东南侧中间那面的柱窗翻进墙里，看着是一块实墙。
-    column_facade(pts, floors, fh, bay=7.2, winding=(b["id"] == "978955548"))
+    # 548 的柱和分格窗保持原样。546、547 同一开间，只把窗框和中挺加厚，让横带能看出分格。
+    column_facade(pts, floors, fh, bay=7.2, winding=(b["id"] == "978955548"), clear=(b["id"] != "978955548"))
     pitched_roof(pts, h - 0.45, 1.55)
     # 光伏和分缝贴在坡上。凹折角的屋面只留在轮廓上，不把外接矩形铺过缺角。
     pitch_skin(pts, h - 0.45, 1.55)
@@ -767,7 +779,7 @@ def annex(b):
     floors = b.get("levels") or 5
     fh = h / floors
     body(pts, h - 0.8, "wallpale")
-    column_facade(pts, floors, fh, bay=4.8)
+    column_facade(pts, floors, fh, bay=4.8, clear=True)
     prism("roof", pts, h - 0.15, h + 0.2)
     put_eave(pts, h + 0.05)
     roof_seams(pts, h + 0.45, 4)
@@ -1110,10 +1122,12 @@ def badminton(b):
             wz = e["mz"] + e["tz"] * t
             bw = min(4.2, span / n * 0.7)
             wy, wh = h * 0.62, 1.45
-            put("framecol", wx + e["nx"] * 0.14, wz + e["nz"] * 0.14, wy,
-                e["tx"], e["tz"], e["nx"], e["nz"], bw + 0.42, 0.18, wh + 0.4)
-            put("glass", wx + e["nx"] * 0.32, wz + e["nz"] * 0.32, wy,
-                e["tx"], e["tz"], e["nx"], e["nz"], bw, 0.08, wh)
+            put("frame", wx + e["nx"] * 0.12, wz + e["nz"] * 0.12, wy,
+                e["tx"], e["tz"], e["nx"], e["nz"], bw + 0.48, 0.16, wh + 0.42)
+            put("glassd", wx + e["nx"] * 0.3, wz + e["nz"] * 0.3, wy,
+                e["tx"], e["tz"], e["nx"], e["nz"], bw * 0.84, 0.08, wh * 0.78)
+            put("frame", wx + e["nx"] * 0.38, wz + e["nz"] * 0.38, wy,
+                e["tx"], e["tz"], e["nx"], e["nz"], 0.09, 0.06, wh * 0.62)
             put("slab", wx + e["nx"] * 0.26, wz + e["nz"] * 0.26, wy - wh * 0.55,
                 e["tx"], e["tz"], e["nx"], e["nz"], bw + 0.25, 0.4, 0.12)
         put("slab", e["mx"] + e["nx"] * 0.65, e["mz"] + e["nz"] * 0.65, h * 0.78,
@@ -1122,13 +1136,15 @@ def badminton(b):
     ux, uz, vx, vz, u0, u1, v0, v1 = obb(pts)
     for i in range(7):
         u = u0 + (u1 - u0) * (i + 0.5) / 7
-        steps = 8
+        # 只留在拱冠。靠檐口的短条会在侧影上探出屋面，看着像悬空。
+        steps = 10
         for j in range(steps):
-            t = 0.08 + 0.84 * (j + 0.5) / steps
+            t = 0.28 + 0.44 * (j + 0.5) / steps
             v = v0 + (v1 - v0) * t
             hh = h * 0.78 + 0.25 + 3.8 * math.sin(t * math.pi)
             x, z = xz(u, v, ux, uz, vx, vz)
-            put("framecol", x, z, hh + 0.02, vx, vz, ux, uz, (v1 - v0) / steps * 0.75, 0.1, 0.05)
+            # 顶面贴在拱面上。再抬高就会在侧影上变成悬空短线。
+            put("coping", x, z, hh - 0.015, vx, vz, ux, uz, (v1 - v0) / steps * 1.02, 0.1, 0.025)
 
 
 def hall3(b):
@@ -1137,9 +1153,9 @@ def hall3(b):
     floors = b.get("levels") or 3
     fh = h / floors
     body(pts, h - 0.6, "wallpale")
-    column_facade(pts, floors, fh, bay=4.6)
+    column_facade(pts, floors, fh, bay=4.6, clear=True)
     pitched_roof(pts, h - 0.2, 2.4)
-    roof_seams(pts, h + 0.9, 5)
+    pitch_skin(pts, h - 0.2, 2.4)
     put_eave(pts, h - 0.15)
     parapet(pts, h - 0.3)
 
@@ -1255,16 +1271,16 @@ def build_one(b):
             "978955550": (3, False, 1.5),
         }[bid]
         ribbon(b, bays=kind[0], wave=kind[1], rise=kind[2])
-        note = "浅灰分段坡屋顶，坡上段有光伏，立面是分格窗和柱。缺角处的屋面不铺出墙外。分跨和柱距没有逐栋测绘。尚学园不编号。"
+        note = "浅灰分段坡屋顶，坡上段有光伏。立面柱距不变，窗框和中挺加厚，横带能看出分格。缺角处屋面不铺出墙外。分跨没有逐栋测绘。尚学园不编号。"
     elif bid in ("978955546", "978955547", "978955548"):
         teach_pitch(b)
-        note = "斜屋顶教学楼。光伏贴在坡面上。978955548 的屋面收回轮廓内，不铺过缺角。立面柱窗不改。不挂园名。"
+        note = "斜屋顶教学楼。光伏贴在坡面上。978955548 立面和收回后的屋面不改。546、547 同一开间，窗框和中挺加厚。不挂园名。"
     elif mass == "shangde_neighbor":
         shangde_neighbor(b)
         note = "尚德园组团邻栋。浅拱上的光伏贴在拱面，缺角处的屋面收回。立面不改。没有牌匾，不编号。柱距和拱高是估测。"
     elif mass == "annex_punched" or bid == "978955541":
         annex(b)
-        note = "折角附楼。浅色墙点窗、屋顶设备。台阶朝南是按湖的方向估的。"
+        note = "折角附楼。柱距不变，窗框和中挺加厚。屋顶设备和朝南台阶不改。台阶朝向是按湖估的。"
     elif mass == "library_hetian" or bid == "978955551":
         library(b)
         note = "贺田图书馆。朝湖幕墙、台阶和平台不改。侧面和背面的小窗加了浅色框，间距是估测。题字不写。"
@@ -1279,10 +1295,10 @@ def build_one(b):
         note = "白色拱形膜结构。拱上的深色分缝贴在膜面上，不悬空。六跨是估测。名称仍是推定。"
     elif mass == "light_hall" or bid == "est-badminton-hall":
         badminton(b)
-        note = "羽毛球馆。长边横带加了窗框、窗台和檐口，端部有带框开口。拱上分缝贴在屋面。轮廓不改。细部是估测。"
+        note = "羽毛球馆。长边上横带用深色玻璃和浅色框。拱冠分缝贴在屋面，不伸到檐口外。轮廓不改。细部是估测。"
     elif bid == "978955560":
         hall3(b)
-        note = "南侧三层未具名。分格窗、浅坡顶和屋面分缝。没有牌匾。开间和屋脊分缝是估测。"
+        note = "南侧三层未具名。窗框和中挺加厚，分缝贴在坡面上。没有牌匾。开间和屋脊分缝是估测。"
     else:
         low_block(b)
         note = "没有单独近景，按层数做点窗。估测。"
