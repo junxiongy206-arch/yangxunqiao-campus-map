@@ -874,18 +874,21 @@ def build_dorm(pts, plaque_file, gable_sign, tower_sign, detail_sign, holes):
     outer_u = tu1
 
     def tower_windows(face):
+        # 照片里砖塔窗是深色玻璃。框放在里侧，玻璃探出框外，实心框不能把玻璃盖成浅色方块。
         for f in range(floors):
             wc = f * fh + 1.55
             if f == floors - 1:
                 wc = f * fh + 1.15
             for shift in (-0.7, 0.7):
                 if face == "u":
-                    place("glassw", outer_u, tvc + shift, wc, 0.05, 0.72, 1.35)
-                    place("frame", outer_u + gable_sign * 0.06, tvc + shift, wc, 0.045, 0.9, 1.55)
+                    place("frame", outer_u + gable_sign * 0.04, tvc + shift, wc, 0.08, 1.02, 1.68)
+                    place("glassw", outer_u + gable_sign * 0.12, tvc + shift, wc, 0.06, 0.68, 1.26)
+                    place("frame", outer_u + gable_sign * 0.16, tvc + shift, wc, 0.03, 0.08, 1.02)
                 else:
                     vv = tv1 if tower_sign > 0 else tv0
-                    place("glassw", tuc + shift, vv, wc, 0.72, 0.05, 1.35)
-                    place("frame", tuc + shift, vv + tower_sign * 0.035, wc, 0.86, 0.04, 1.5)
+                    place("frame", tuc + shift, vv + tower_sign * 0.04, wc, 0.96, 0.08, 1.62)
+                    place("glassw", tuc + shift, vv + tower_sign * 0.11, wc, 0.62, 0.06, 1.2)
+                    place("frame", tuc + shift, vv + tower_sign * 0.15, wc, 0.07, 0.03, 0.98)
 
     tower_windows("u")
     tower_windows("v")
@@ -1209,7 +1212,7 @@ def run_one(key):
             holes=True,
         )
         bind(dorm_materials("plaque_baicao.png"), dorm_tiles())
-        save_and_export("baicaoyuan1", "百草园1 978955533。砖塔、小方洞和米色墙按照片。外廊后的窗加了框。背面和远端山墙按这一面估，不写园名，不加第二座塔。")
+        save_and_export("baicaoyuan1", "百草园1 978955533。砖塔、小方洞和米色墙按照片。塔上窗按地面照片改成深色玻璃。背面和远端山墙按这一面估，不写园名，不加第二座塔。")
         _bbox("baicaoyuan1")
     elif key in ("maolin1", "maolin2", "maolin3"):
         spec = {
@@ -1221,7 +1224,7 @@ def run_one(key):
                 1,
                 1,
                 "maolin1",
-                "茂林园1 978955522。砖塔仍在东山墙北端。塔旁米色山墙补了带框窗，按照片里塔旁边的米色墙。西端按这一面估，不写园名。",
+                "茂林园1 978955522。砖塔仍在东山墙北端。塔上窗按地面照片改成深色玻璃，框留在玻璃外。西端按这一面估，不写园名。",
             ),
             "maolin2": (
                 [(-306.81, -318.76), (-250.06, -314.10), (-251.71, -293.91), (-308.46, -298.56)],
@@ -1229,7 +1232,7 @@ def run_one(key):
                 -1,
                 -1,
                 "maolin2",
-                "茂林园2 978955523。砖塔仍在东山墙南端，不和茂林园1对调。塔旁米色山墙和外廊后的窗框按茂林园1这一面。西端是估测。",
+                "茂林园2 978955523。砖塔仍在东山墙南端，不和茂林园1对调。塔上窗按地面照片改成深色玻璃。西端是估测。",
             ),
             "maolin3": (
                 [(-302.87, -367.05), (-246.12, -362.40), (-247.78, -342.20), (-304.53, -346.86)],
@@ -1237,7 +1240,7 @@ def run_one(key):
                 -1,
                 -1,
                 "maolin3",
-                "茂林园3 978955524。整栋没有地面照片，细部都是估测。砖塔仍在东山墙南端。米色山墙的窗按茂林园1、2 这一面估，不另写园名。",
+                "茂林园3 978955524。整栋没有地面照片，细部都是估测。砖塔仍在东山墙南端。塔上深色窗按茂林园1、2 估，不另写园名。",
             ),
         }[key]
         pts, plaque, detail, tower, stem, note = spec

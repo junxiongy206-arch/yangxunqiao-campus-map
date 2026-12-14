@@ -619,7 +619,7 @@ def edges_winding(pts):
     return edges
 
 
-def column_facade(pts, floors, fh, bay=6.2, winding=False, clear=False):
+def column_facade(pts, floors, fh, bay=6.2, winding=False, clear=False, pane="panedark"):
     edges = edges_winding(pts) if winding else edges_of(pts)
     if not edges:
         return
@@ -644,13 +644,13 @@ def column_facade(pts, floors, fh, bay=6.2, winding=False, clear=False):
                     put("frame", wx, wz, w, e["tx"], e["tz"], e["nx"], e["nz"], bayw + 0.42, 0.16, wh + 0.32)
                     gx = wx + e["nx"] * 0.16
                     gz = wz + e["nz"] * 0.16
-                    put("glass", gx, gz, w, e["tx"], e["tz"], e["nx"], e["nz"], bayw * 0.82, 0.07, wh * 0.78)
+                    put(pane, gx, gz, w, e["tx"], e["tz"], e["nx"], e["nz"], bayw * 0.82, 0.07, wh * 0.78)
                     put("frame", gx + e["nx"] * 0.06, gz + e["nz"] * 0.06, w,
                         e["tx"], e["tz"], e["nx"], e["nz"], 0.1, 0.06, wh * 0.66)
                     put("frame", gx + e["nx"] * 0.06, gz + e["nz"] * 0.06, w,
                         e["tx"], e["tz"], e["nx"], e["nz"], bayw * 0.66, 0.06, 0.09)
                 else:
-                    put("glass", wx, wz, w, e["tx"], e["tz"], e["nx"], e["nz"], bayw, 0.06, wh)
+                    put(pane, wx, wz, w, e["tx"], e["tz"], e["nx"], e["nz"], bayw, 0.06, wh)
                     put("frame", wx, wz, w, e["tx"], e["tz"], e["nx"], e["nz"], bayw + 0.14, 0.05, wh + 0.12)
                     for sgn in (-1, 1):
                         put("frame", wx + e["tx"] * sgn * bayw * 0.22, wz + e["nz"] * 0.02, w,
@@ -750,7 +750,13 @@ def teach_pitch(b):
     body(pts, h - 1.1, "wallpale")
     # 978955548 是凹折角。质心法线会把东南侧中间那面的柱窗翻进墙里，看着是一块实墙。
     # 548 的柱和分格窗保持原样。546、547 同一开间，只把窗框和中挺加厚，让横带能看出分格。
-    column_facade(pts, floors, fh, bay=7.2, winding=(b["id"] == "978955548"), clear=(b["id"] != "978955548"))
+    # 548 的分格和浅玻璃保持原样。其余同开间的楼把发淡的半透明玻璃换成实色深玻璃。
+    column_facade(
+        pts, floors, fh, bay=7.2,
+        winding=(b["id"] == "978955548"),
+        clear=(b["id"] != "978955548"),
+        pane="glass" if b["id"] == "978955548" else "panedark",
+    )
     pitched_roof(pts, h - 0.45, 1.55)
     # 光伏和分缝贴在坡上。凹折角的屋面只留在轮廓上，不把外接矩形铺过缺角。
     pitch_skin(pts, h - 0.45, 1.55)
@@ -1114,22 +1120,24 @@ def badminton(b):
             put("slab", e["mx"] + e["nx"] * 0.6, e["mz"] + e["nz"] * 0.6, h * 0.74,
                 e["tx"], e["tz"], e["nx"], e["nz"], e["L"] * 0.96, 1.15, 0.28)
             continue
-        n = max(6, int(e["L"] / 8.0))
-        span = e["L"] * 0.92
-        bw = span / n * 0.78
+        # 柱面上原来的玻璃是半透明浅色，会把后面的深色洗白。长边再罩一层不透明深玻璃，框留在玻璃后面露边。
+        n = max(2, int(max(e["L"], 8.0) / 8.0))
+        span = e["L"] - 0.8
+        bw = span / n * 0.7
+        fh = h * 0.36
         for i in range(n):
             t = ((i + 0.5) / n - 0.5) * span
             wx = e["mx"] + e["tx"] * t
             wz = e["mz"] + e["tz"] * t
-            for wy, wh in ((h * 0.20, 2.05), (h * 0.56, 2.15)):
-                put("frame", wx + e["nx"] * 0.14, wz + e["nz"] * 0.14, wy,
-                    e["tx"], e["tz"], e["nx"], e["nz"], bw + 0.36, 0.16, wh + 0.32)
-                put("glassd", wx + e["nx"] * 0.32, wz + e["nz"] * 0.32, wy,
-                    e["tx"], e["tz"], e["nx"], e["nz"], bw * 0.82, 0.08, wh * 0.78)
-                put("frame", wx + e["nx"] * 0.4, wz + e["nz"] * 0.4, wy,
-                    e["tx"], e["tz"], e["nx"], e["nz"], 0.1, 0.06, wh * 0.66)
-                put("slab", wx + e["nx"] * 0.24, wz + e["nz"] * 0.24, wy - wh * 0.52,
-                    e["tx"], e["tz"], e["nx"], e["nz"], bw + 0.2, 0.36, 0.12)
+            for f in range(2):
+                wy = f * fh + fh * 0.55
+                wh = fh * 0.5
+                put("frame", wx + e["nx"] * 0.22, wz + e["nz"] * 0.22, wy,
+                    e["tx"], e["tz"], e["nx"], e["nz"], bw + 0.55, 0.14, wh + 0.28)
+                put("darkclad", wx + e["nx"] * 0.42, wz + e["nz"] * 0.42, wy,
+                    e["tx"], e["tz"], e["nx"], e["nz"], bw + 0.22, 0.1, wh * 0.86)
+                put("frame", wx + e["nx"] * 0.5, wz + e["nz"] * 0.5, wy,
+                    e["tx"], e["tz"], e["nx"], e["nz"], 0.1, 0.05, wh * 0.7)
         put("slab", e["mx"] + e["nx"] * 0.65, e["mz"] + e["nz"] * 0.65, h * 0.78,
             e["tx"], e["tz"], e["nx"], e["nz"], e["L"] * 0.98, 1.2, 0.3)
     vault_roof(pts, h * 0.78, 3.8)
@@ -1248,6 +1256,7 @@ def materials(seed=0):
         "wallpale": color_mat("wallpale", (0.82, 0.83, 0.82), 0.8, 0.02),
         "brick": color_mat("brick", (0.38, 0.28, 0.24), 0.88, 0.02),
         "glass": color_mat("glass", (0.55, 0.7, 0.82), 0.08, 0.15, alpha=0.45),
+        "panedark": color_mat("panedark", (0.12, 0.15, 0.18), 0.2, 0.15),
         "glassd": color_mat("glassd", (0.15, 0.2, 0.26), 0.12, 0.25, alpha=0.55),
         "frame": color_mat("frame", (0.86, 0.87, 0.86), 0.5, 0.05),
         "slab": color_mat("slab", (0.78, 0.78, 0.76), 0.84, 0.02),
@@ -1299,16 +1308,16 @@ def build_one(b):
             "978955550": (3, False, 1.5),
         }[bid]
         ribbon(b, bays=kind[0], wave=kind[1], rise=kind[2])
-        note = "浅灰分段坡屋顶，坡上段有光伏。立面柱距不变，窗框和中挺加厚，横带能看出分格。缺角处屋面不铺出墙外。分跨没有逐栋测绘。尚学园不编号。"
+        note = "浅灰分段坡屋顶，坡上段有光伏。柱距不变。窗玻璃改成不透明深色，避免半透明浅玻璃把横带洗白。缺角处屋面不铺出墙外。分跨没有逐栋测绘。尚学园不编号。窗色是估测。"
     elif bid in ("978955546", "978955547", "978955548"):
         teach_pitch(b)
-        note = "斜屋顶教学楼。光伏贴在坡面上。978955548 立面和收回后的屋面不改。546、547 同一开间，窗框和中挺加厚。不挂园名。"
+        note = "斜屋顶教学楼。光伏贴在坡面上。978955548 的柱窗和收回后的屋面不改。546、547 同一开间，窗玻璃改成不透明深色。不挂园名。窗色是估测。"
     elif mass == "shangde_neighbor":
         shangde_neighbor(b)
-        note = "尚德园组团邻栋。浅拱上的光伏贴在拱面，缺角处的屋面收回。立面不改。没有牌匾，不编号。柱距和拱高是估测。"
+        note = "尚德园组团邻栋。浅拱上的光伏贴在拱面，缺角处的屋面收回。柱距不改，窗玻璃从半透明浅色改成不透明深色。没有牌匾，不编号。柱距、拱高和窗色是估测。"
     elif mass == "annex_punched" or bid == "978955541":
         annex(b)
-        note = "折角附楼。柱距不变，窗框和中挺加厚。屋顶设备和朝南台阶不改。台阶朝向是按湖估的。"
+        note = "折角附楼。柱距不变，窗玻璃改成不透明深色。屋顶设备和朝南台阶不改。台阶朝向是按湖估的。窗色是估测。"
     elif mass == "library_hetian" or bid == "978955551":
         library(b)
         note = "贺田图书馆。朝湖幕墙、台阶和平台不改。侧面和背面的小窗加了浅色框，间距是估测。题字不写。"
@@ -1323,10 +1332,10 @@ def build_one(b):
         note = "白色拱形膜结构。拱上的深色分缝贴在膜面上，不悬空。六跨是估测。名称仍是推定。"
     elif mass == "light_hall" or bid == "est-badminton-hall":
         badminton(b)
-        note = "羽毛球馆。长边上下两道横带都是深色玻璃加浅色框。端部带框开口保留，拱端补到拱曲线下。拱冠分缝贴在屋面。轮廓不改。细部是估测。"
+        note = "羽毛球馆。长边上下两道用实色深玻璃盖住发淡的柱面窗，浅色框留在玻璃外圈。端部带框开口和拱端保留。轮廓不改。没有这面近景，细部是估测。"
     elif bid == "978955560":
         hall3(b)
-        note = "南侧三层未具名。窗框和中挺加厚，分缝贴在坡面上。没有牌匾。开间和屋脊分缝是估测。"
+        note = "南侧三层未具名。窗玻璃改成不透明深色，分缝贴在坡面上。没有牌匾。开间、窗色和屋脊分缝是估测。"
     else:
         low_block(b)
         note = "没有单独近景，按层数做点窗。估测。"
